@@ -1,6 +1,7 @@
 import multiprocessing
 import importlib
 import json
+import logging
 import signal
 import sys
 import time
@@ -21,7 +22,14 @@ def run(app_path: str, port: int, ssl_certfile: str | None = None, ssl_keyfile: 
     # The parent finished migrations before *any* service began writing.
     # Direct uvicorn launches retain the normal lifespan initialization.
     app.state.database_schema_prepared = True
+    # Use the application's route-template completion event for diagnostics.
+    # Uvicorn's access lines and HTTPX's INFO lines expose the full target,
+    # including opaque station descriptors and transient CDN signatures.
+    for name in ("httpx", "httpcore"):
+        logger = logging.getLogger(name)
+        logger.setLevel(max(logging.WARNING, logger.getEffectiveLevel()))
     uvicorn.run(app, host="0.0.0.0", port=port, reload=False, proxy_headers=False,
+                access_log=False, log_level="warning",
                 ssl_certfile=ssl_certfile, ssl_keyfile=ssl_keyfile)
 
 

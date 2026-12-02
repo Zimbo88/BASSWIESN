@@ -35,6 +35,21 @@ class CliResult:
         }
 
 
+class CliConnectionUnavailableBeforeWrite(OSError):
+    """The CLI connection failed before a route command was submitted."""
+
+
+class CliWriteOutcomeUnknown(RuntimeError):
+    """At least one route command was submitted without a reliable outcome."""
+
+    def __init__(self, commands_started: int) -> None:
+        self.commands_started = max(1, int(commands_started))
+        super().__init__(
+            "CLI route write outcome is unknown after "
+            f"{self.commands_started} command(s) were submitted"
+        )
+
+
 def route_commands(target: ServerTarget) -> tuple[str, ...]:
     base = f"http://{target.host}:{target.cloud_port}"
     update = f"{base}/updates/soundtouch"
@@ -194,10 +209,19 @@ async def _send_fixed_batch(
         transport="CLI17000",
         approved_only=False,
     )
-    reader, writer = await asyncio.wait_for(
-        asyncio.open_connection(target, 17000), timeout=timeout
-    )
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(target, 17000), timeout=timeout
+        )
+    except (OSError, TimeoutError, asyncio.TimeoutError) as exc:
+        # No writer exists yet, so this failure is provably before the first
+        # route byte.  Callers may distinguish it from an ambiguous write,
+        # but setup still requires a fresh explicit operation before retrying.
+        raise CliConnectionUnavailableBeforeWrite(
+            "CLI-17000 connection was not established before route write"
+        ) from exc
     responses: list[str] = []
+    commands_started = 0
     try:
         try:
             greeting = await asyncio.wait_for(reader.read(1024), timeout=0.25)
@@ -206,6 +230,10 @@ async def _send_fixed_batch(
         if greeting:
             responses.append(greeting.decode("utf-8", errors="replace"))
         for command in commands:
+            # Mark the outcome ambiguous before calling writer.write(): a
+            # transport exception cannot prove that no bytes entered the
+            # socket buffer.  The batch must never be replayed automatically.
+            commands_started += 1
             writer.write((command + "\r\n").encode("ascii"))
             await asyncio.wait_for(writer.drain(), timeout=timeout)
             await asyncio.sleep(response_pause)
@@ -221,9 +249,24 @@ async def _send_fixed_batch(
                     break
                 chunks.append(data)
             responses.append(b"".join(chunks).decode("utf-8", errors="replace"))
+    except asyncio.CancelledError as exc:
+        if commands_started:
+            # Cancellation after writer.write() cannot establish whether the
+            # radio accepted none, some, or all of the persistent commands.
+            # Convert it into the same explicit reconciliation contract as a
+            # lost transport response; callers must read the real state and
+            # must never replay the batch merely because their task stopped.
+            raise CliWriteOutcomeUnknown(commands_started) from exc
+        raise
+    except (OSError, TimeoutError, asyncio.TimeoutError) as exc:
+        if commands_started:
+            raise CliWriteOutcomeUnknown(commands_started) from exc
+        raise CliConnectionUnavailableBeforeWrite(
+            "CLI-17000 connection failed before route write"
+        ) from exc
     finally:
-        writer.close()
         try:
+            writer.close()
             await writer.wait_closed()
         except Exception:
             pass
@@ -309,13 +352,18 @@ async def apply_route(
             duration_ms=int((time.monotonic() - started) * 1000),
         )
     except Exception as exc:
+        outcome = (
+            "outcome_unknown; readback required"
+            if isinstance(exc, CliWriteOutcomeUnknown)
+            else "failed"
+        )
         record_transport_attempt(
             ip_address=ip_address,
             device_id=device_id,
             action="CLI17000 apply_route",
             trigger="setup_rebuild",
             requested_state={"target": target.to_public_dict()},
-            result="failed",
+            result=outcome,
             duration_ms=int((time.monotonic() - started) * 1000),
             error_category=exc.__class__.__name__,
         )

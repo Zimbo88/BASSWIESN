@@ -20,7 +20,9 @@ def scenario(monkeypatch):
     values = {"source": "INVALID_SOURCE", "zone": "<zone />", "identity": "RECONNECT-A",
               "volume": 17, "written": None, "broken": None, "post_error": False,
               "probe_valid": True, "change_during_probe": None, "firmware": BUILD,
-              "account": "", "muted": False, "presets": "<presets/>", "after_write": lambda: None}
+              "account": "", "muted": False, "presets": "<presets/>", "after_write": lambda: None,
+              "play_after_read": 1, "after_write_reads": 0, "post_error_after_write": False,
+              "pending_readback": None}
     request = SimpleNamespace(client=SimpleNamespace(host="192.0.2.42"), headers={"host": "192.0.2.10:1329"})
     descriptor = StationDescriptor("Example Live", "https://stream.example.invalid/live.mp3",
                                    stream_url_resolved="https://old.example.invalid/expired.mp3")
@@ -55,6 +57,7 @@ def scenario(monkeypatch):
         with app_db.SessionLocal() as db:
             recovery.save_preference(db, "RECONNECT-A", True)
         contract()
+        report("START", position=0)
         clock[0] += 60
         report("TIMED", position=60)
         clock[0] += 4
@@ -73,6 +76,11 @@ def scenario(monkeypatch):
             assert calls[-2] == ("GET", "/info")
             if path == "/now_playing":
                 if values["written"]:
+                    values["after_write_reads"] += 1
+                    if values["after_write_reads"] < values["play_after_read"]:
+                        if values["pending_readback"]:
+                            return values["pending_readback"](values["written"])
+                        return '<nowPlaying source="INVALID_SOURCE"><playStatus>STOP_STATE</playStatus></nowPlaying>'
                     content = ET.fromstring(values["written"])
                     content.set("sourceAccount", values["account"])
                     return '<nowPlaying source="LOCAL_INTERNET_RADIO"><playStatus>PLAY_STATE</playStatus>' + ET.tostring(content, encoding="unicode") + '</nowPlaying>'
@@ -94,6 +102,8 @@ def scenario(monkeypatch):
                 raise TimeoutError()
             values["written"] = body
             values["after_write"]()
+            if values["post_error_after_write"]:
+                raise TimeoutError()
             return "<status>OK</status>"
 
     async def probe(url):
@@ -153,16 +163,58 @@ def test_confirmed_finish_single_select_and_readback_preserves_volume(scenario):
         assert recovery.preference(db, "RECONNECT-A")["last_result"] == "PLAYBACK_VERIFIED"
         backup = json.loads(db.query(ConfigBackup).one().content)
         assert backup["readback_result"] == "PLAYBACK_VERIFIED"
+        assert backup["operation_phase"] == "READBACK_COMPLETE"
+        assert backup["write_may_have_occurred"] is True
+        assert backup["manual_review_required"] is False
         assert set(backup["after_sha256"]) == {"/now_playing", "/volume", "/getZone", "/presets"}
         from hashlib import sha256
         assert all(sha256(xml.encode()).hexdigest() == backup["after_sha256"][path]
                    for path, xml in backup["after_http"].items())
 
 
+def test_confirmed_finish_observes_full_source_ack_window_without_second_select(scenario):
+    """A late but valid activation is observed, never forced by another POST."""
+
+    generation = scenario.arm()
+    scenario.values["play_after_read"] = recovery.READBACK_ATTEMPTS
+
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+
+    assert scenario.values["after_write_reads"] == recovery.READBACK_ATTEMPTS
+    assert [call for call in scenario.calls if call[0] == "POST"] == [("POST", "/select")]
+    with app_db.SessionLocal() as db:
+        assert recovery.preference(db, "RECONNECT-A")["last_result"] == "PLAYBACK_VERIFIED"
+
+
+@pytest.mark.parametrize("missing_field", ["content", "play_status"])
+@pytest.mark.parametrize("settles", [True, False])
+def test_partial_local_radio_readback_requires_exact_playing_state(scenario, missing_field, settles):
+    generation = scenario.arm()
+    scenario.values["play_after_read"] = recovery.READBACK_ATTEMPTS + int(not settles)
+
+    def incomplete(selection):
+        if missing_field == "content":
+            return '<nowPlaying source="LOCAL_INTERNET_RADIO"><playStatus>PLAY_STATE</playStatus></nowPlaying>'
+        return f'<nowPlaying source="LOCAL_INTERNET_RADIO">{selection}</nowPlaying>'
+
+    scenario.values["pending_readback"] = incomplete
+
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+
+    assert scenario.values["after_write_reads"] == recovery.READBACK_ATTEMPTS
+    assert [call for call in scenario.calls if call[0] == "POST"] == [("POST", "/select")]
+    with app_db.SessionLocal() as db:
+        result = recovery.preference(db, "RECONNECT-A")["last_result"]
+        backup = json.loads(db.query(ConfigBackup).one().content)
+        assert (result == "PLAYBACK_VERIFIED") is settles
+        assert backup["manual_review_required"] is not settles
+
+
 def test_stale_worker_progress_cannot_overwrite_a_pending_claim(scenario):
     with app_db.SessionLocal() as db:
         recovery.save_preference(db, "RECONNECT-A", True)
     scenario.contract()
+    scenario.report("START", position=0)
     scenario.clock[0] += 60
     scenario.report("TIMED", position=60)
     with app_db.SessionLocal() as stale_db:
@@ -177,6 +229,26 @@ def test_stale_worker_progress_cannot_overwrite_a_pending_claim(scenario):
         value = recovery.state(db, "RECONNECT-A")[1]
         assert value["phase"] == "PENDING"
         assert value["generation"] == generation
+
+
+def test_stale_worker_result_cannot_overwrite_a_new_generation(scenario):
+    old_generation = scenario.arm()
+    scenario.coordinator._result("RECONNECT-A", old_generation, "PLAYBACK_VERIFIED")
+    scenario.contract()
+    with app_db.SessionLocal() as db:
+        before = recovery.state(db, "RECONNECT-A")[1]
+
+    scenario.coordinator._result(
+        "RECONNECT-A",
+        old_generation,
+        "SESSION_CHANGED_OR_EXPIRED",
+    )
+
+    with app_db.SessionLocal() as db:
+        after = recovery.state(db, "RECONNECT-A")[1]
+    assert after == before
+    assert after["generation"] != old_generation
+    assert after["last_result"] == "PLAYBACK_VERIFIED"
 
 
 @pytest.mark.parametrize("source", ["STANDBY", "AIRPLAY", "BLUETOOTH", "LOCAL_INTERNET_RADIO", ""])
@@ -224,6 +296,67 @@ def test_timeout_after_post_is_never_retried(scenario):
     assert [c for c in scenario.calls if c[0] == "POST"] == [("POST", "/select")]
 
 
+def test_lost_post_response_is_reconciled_by_actual_playback_readback(scenario):
+    generation = scenario.arm()
+    scenario.values["post_error_after_write"] = True
+
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+
+    assert [call for call in scenario.calls if call[0] == "POST"] == [("POST", "/select")]
+    with app_db.SessionLocal() as db:
+        assert recovery.preference(db, "RECONNECT-A")["last_result"] == "PLAYBACK_VERIFIED"
+        backup = json.loads(db.query(ConfigBackup).one().content)
+        assert backup["readback_result"] == "PLAYBACK_VERIFIED"
+        assert backup["write_transport_outcome"] == "RESPONSE_LOST"
+
+
+def test_cancel_after_select_claim_persists_unknown_outcome(scenario):
+    generation = scenario.arm()
+
+    def cancel_after_transport_started():
+        raise asyncio.CancelledError()
+
+    scenario.values["after_write"] = cancel_after_transport_started
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+
+    assert [call for call in scenario.calls if call[0] == "POST"] == [("POST", "/select")]
+    with app_db.SessionLocal() as db:
+        assert recovery.preference(db, "RECONNECT-A")["last_result"] == (
+            "OUTCOME_UNKNOWN_AFTER_CANCELLATION"
+        )
+        backup = json.loads(db.query(ConfigBackup).one().content)
+        assert backup["operation_phase"] == "OUTCOME_UNKNOWN_AFTER_WRITE_CLAIM"
+        assert backup["readback_result"] == "OUTCOME_UNKNOWN"
+        assert backup["write_transport_outcome"] == "IN_FLIGHT"
+        assert backup["write_may_have_occurred"] is True
+        assert backup["manual_review_required"] is True
+        assert backup["failure_type"] == "CancelledError"
+
+
+def test_readback_failure_after_ack_persists_unknown_without_replay(scenario):
+    generation = scenario.arm()
+    scenario.values["after_write"] = lambda: scenario.values.update(
+        broken="/now_playing"
+    )
+
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+
+    assert [call for call in scenario.calls if call[0] == "POST"] == [("POST", "/select")]
+    with app_db.SessionLocal() as db:
+        assert recovery.preference(db, "RECONNECT-A")["last_result"] == (
+            "OUTCOME_UNKNOWN_AFTER_WRITE"
+        )
+        backup = json.loads(db.query(ConfigBackup).one().content)
+        assert backup["operation_phase"] == "OUTCOME_UNKNOWN_AFTER_WRITE_CLAIM"
+        assert backup["readback_result"] == "OUTCOME_UNKNOWN"
+        assert backup["write_transport_outcome"] == "ACKNOWLEDGED"
+        assert backup["write_may_have_occurred"] is True
+        assert backup["manual_review_required"] is True
+        assert backup["failure_type"] == "TimeoutError"
+
+
 def test_duplicate_finish_and_frozen_timed_reports_do_not_rearm(scenario):
     assert scenario.arm()
     assert scenario.report("STOP", "FINISH") is None
@@ -248,16 +381,37 @@ def test_stale_replayed_finish_after_new_selection_rejected(scenario):
 def test_no_recovery_after_explicit_report_stop(scenario):
     scenario.arm()
     scenario.contract()
+    scenario.report("START", position=0)
     scenario.clock[0] += 60
     scenario.report("TIMED", position=60)
     scenario.report("STOP", "USER")
     assert scenario.report("STOP", "FINISH") is None
 
 
+def test_previous_session_stop_after_new_contract_does_not_cancel_new_session(scenario):
+    with app_db.SessionLocal() as db:
+        recovery.save_preference(db, "RECONNECT-A", True)
+    scenario.contract()
+    # Native ordering observed when the same preset is selected again:
+    # new contract, terminal report for the old session, then new START.
+    assert scenario.report("STOP", "USER_STOP", position=392) is None
+    with app_db.SessionLocal() as db:
+        assert recovery.state(db, "RECONNECT-A")[1]["phase"] == "ARMED"
+    scenario.clock[0] += 2
+    assert scenario.report("START", position=0) is None
+    scenario.clock[0] += 6
+    assert scenario.report("TIMED", position=5) is None
+    with app_db.SessionLocal() as db:
+        state = recovery.state(db, "RECONNECT-A")[1]
+        assert state["phase"] == "ARMED"
+        assert state["position"] == 5
+
+
 def test_cooldown_persists_across_new_provider_session(scenario):
     generation = scenario.arm()
     asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
     scenario.contract()
+    scenario.report("START", position=0)
     scenario.clock[0] += 60
     scenario.report("TIMED", position=60)
     assert scenario.report("STOP", "FINISH") is None
@@ -291,6 +445,7 @@ def test_zone_join_during_probe_blocks_write(scenario):
 def test_bounded_attempt_budget_persists(scenario):
     scenario.arm()
     scenario.contract()
+    scenario.report("START", position=0)
     with app_db.SessionLocal() as db:
         row, value = recovery.state(db, "RECONNECT-A")
         value["attempts"] = [scenario.clock[0] - 1000, scenario.clock[0] - 800, scenario.clock[0] - 600]
@@ -352,8 +507,9 @@ def test_cloud_contract_and_finish_schedule_only_after_commit(scenario, monkeypa
     descriptor = StationDescriptor("Example Live", "https://stream.example.invalid/live.mp3")
     with TestClient(app, client=("192.0.2.42", 1234), base_url="http://192.0.2.10:1329") as client:
         assert client.get("/core02/svc-bmx-adapter-orion/prod/orion/station", params={"data": encode_orion_data(descriptor)}).status_code == 200
-        scenario.clock[0] += 60
         url = "/bmx/orion/reporting/station/" + station_contract_key(descriptor)
+        assert client.post(url, json={"eventType": "START", "timeIntoTrack": 0}).status_code == 200
+        scenario.clock[0] += 60
         assert client.post(url, json={"eventType": "TIMED", "timeIntoTrack": 60}).status_code == 200
         scenario.clock[0] += 4
         assert client.post(url, json={"eventType": "STOP", "reason": "FINISH", "timeIntoTrack": 64}).status_code == 200
@@ -375,6 +531,186 @@ def test_explicit_transport_key_invalidates_pending_job_before_send(scenario, mo
             radio = SoundTouchClient("192.0.2.42", device_id="RECONNECT-A", http_client=http, trigger="remote")
             await radio.post_xml("/key", '<key state="press" sender="Gabbo">STOP</key>')
     asyncio.run(command())
+
+
+def test_key_release_completes_press_without_cancelling_fresh_contract(scenario):
+    """A preset contract may arrive between key press and key release."""
+    import httpx
+    from basswiesn.app.adapters.soundtouch_client import SoundTouchClient
+
+    with app_db.SessionLocal() as db:
+        recovery.save_preference(db, "RECONNECT-A", True)
+    scenario.contract()
+
+    def transport(_request):
+        return httpx.Response(200, text="<status>/key</status>")
+
+    async def replay():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as http:
+            radio = SoundTouchClient(
+                "192.0.2.42", device_id="RECONNECT-A", http_client=http, trigger="remote"
+            )
+            await radio.post_xml("/key", '<key state="press" sender="Gabbo">PRESET_3</key>')
+            with app_db.SessionLocal() as db:
+                assert recovery.state(db, "RECONNECT-A")[1]["phase"] == "CANCELLED"
+            scenario.contract()
+            scenario.report("STOP", "USER_STOP", position=248)
+            await radio.post_xml("/key", '<key state="release" sender="Gabbo">PRESET_3</key>')
+            with app_db.SessionLocal() as db:
+                assert recovery.state(db, "RECONNECT-A")[1]["phase"] == "ARMED"
+            scenario.report("START", position=0)
+            scenario.clock[0] += 6
+            scenario.report("TIMED", position=5)
+            with app_db.SessionLocal() as db:
+                assert recovery.state(db, "RECONNECT-A")[1]["position"] == 5
+            await radio.post_xml("/key", '<key state="press" sender="Gabbo">STOP</key>')
+
+    asyncio.run(replay())
+    with app_db.SessionLocal() as db:
+        assert recovery.state(db, "RECONNECT-A")[1]["phase"] == "CANCELLED"
+
+
+@pytest.mark.parametrize("key_xml", [
+    "<broken", '<key state="unexpected">PLAY</key>', '<command state="release">PLAY</command>',
+    '<key state="release">UNKNOWN</key>', '<key state="release"><nested/></key>',
+    '<key state="release"/>',
+])
+def test_only_a_well_formed_known_key_release_preserves_generation(key_xml):
+    from basswiesn.app.adapters.soundtouch_client import _supersedes_live_reconnect
+    assert _supersedes_live_reconnect("/key", key_xml)
+
+
+@pytest.mark.parametrize("case", ["moved", "reused", "duplicated", "ip_only_ambiguous"])
+def test_stale_or_ambiguous_endpoint_does_not_cancel_or_send(scenario, case):
+    import httpx
+    from fastapi import HTTPException
+    from basswiesn.app.adapters.soundtouch_client import SoundTouchClient
+    from basswiesn.app.core.errors import UnsafeActionBlocked
+
+    generation = scenario.arm()
+    with app_db.SessionLocal() as db:
+        if case in {"moved", "reused"}:
+            db.query(Device).one().ip_address = "192.0.2.44"
+        if case != "moved":
+            db.add(Device(device_id="RECONNECT-B", ip_address="192.0.2.42"))
+        db.commit()
+    async def command():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: pytest.fail("unexpected write"))) as http:
+            radio = SoundTouchClient("192.0.2.42", device_id="" if case == "ip_only_ambiguous" else "RECONNECT-A",
+                                     http_client=http)
+            await radio.post_xml("/key", '<key state="press">STOP</key>')
+    # The existing protection guard detects a moved stable ID even earlier.
+    with pytest.raises(HTTPException if case in {"moved", "reused"} else UnsafeActionBlocked):
+        asyncio.run(command())
+    with app_db.SessionLocal() as db:
+        assert recovery.state(db, "RECONNECT-A")[1]["generation"] == generation
+        assert recovery.state(db, "RECONNECT-B")[0] is None
+
+
+@pytest.mark.parametrize("bad_zone", [
+    '<zone deviceID="OTHER"/>', '<!DOCTYPE zone><zone/>', "<zone>" + " " * 131072 + "</zone>",
+])
+def test_invalid_backup_xml_is_rejected_before_probe_or_select(scenario, bad_zone):
+    generation = scenario.arm()
+    scenario.values["zone"] = bad_zone
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+    assert {method for method, _ in scenario.calls} == {"GET"}
+
+
+@pytest.mark.parametrize("key,send", [("PLAY", False), ("STOP", True)])
+def test_cancellation_storage_failure_only_allows_explicit_identified_stop(scenario, monkeypatch, key, send):
+    import httpx
+    from basswiesn.app.adapters.soundtouch_client import SoundTouchClient
+    from basswiesn.app.core.errors import UnsafeActionBlocked
+
+    scenario.arm()
+    def unavailable(*_):
+        raise RuntimeError("storage unavailable")
+    monkeypatch.setattr(recovery, "cancel", unavailable)
+    writes = []
+    def mock_transport(request):
+        writes.append(request.url.path)
+        return httpx.Response(200, text="<status/>")
+    async def command():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(mock_transport)) as http:
+            await SoundTouchClient("192.0.2.42", device_id="RECONNECT-A", http_client=http).post_xml(
+                "/key", f'<key state="press">{key}</key>'
+            )
+    if send:
+        asyncio.run(command())
+    else:
+        with pytest.raises(UnsafeActionBlocked):
+            asyncio.run(command())
+    assert writes == (["/key"] if send else [])
+
+
+def test_ip_only_command_resolves_protected_identity_before_write(scenario, monkeypatch):
+    import httpx
+    from fastapi import HTTPException
+    from basswiesn.app.adapters.soundtouch_client import SoundTouchClient
+    from basswiesn.app.services import protected_devices
+
+    scenario.arm()
+    monkeypatch.setattr(protected_devices, "protected_device_ids", lambda: {"RECONNECT-A"})
+    async def command():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: pytest.fail("protected write"))) as http:
+            await SoundTouchClient("192.0.2.42", http_client=http).post_xml("/key", '<key state="press">STOP</key>')
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(command())
+    assert exc.value.status_code == 403
+    with app_db.SessionLocal() as db:
+        assert recovery.state(db, "RECONNECT-A")[1]["phase"] == "PENDING"
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_unbound_timed_reports_cannot_establish_a_generation(scenario, legacy):
+    scenario.arm()
+    scenario.contract()
+    if legacy:
+        with app_db.SessionLocal() as db:
+            row, value = recovery.state(db, "RECONNECT-A")
+            value.update(position=3, progress_at=scenario.clock[0])
+            row.value = json.dumps(value)
+            db.commit()
+    scenario.clock[0] += 60
+    scenario.report("TIMED", position=60)
+    scenario.clock[0] += 4
+    assert scenario.report("STOP", "FINISH", position=64) is None
+    with app_db.SessionLocal() as db:
+        assert not recovery.state(db, "RECONNECT-A")[1].get("advanced")
+
+
+def test_six_hours_alone_is_not_a_timer_and_one_natural_finish_selects_once(scenario):
+    """Replay only the decisive native counters, not a six-hour wall-clock sleep."""
+    with app_db.SessionLocal() as db:
+        recovery.save_preference(db, "RECONNECT-A", True)
+    scenario.contract()
+    scenario.report("START", position=0)
+    scenario.clock[0] += 21_603
+    assert scenario.report("TIMED", position=21_603) is None
+    assert not scenario.calls
+    scenario.clock[0] += 1
+    generation = scenario.report("STOP", "FINISH", position=21_604)
+    assert generation and scenario.report("STOP", "FINISH", position=21_604) is None
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+    assert [call for call in scenario.calls if call[0] == "POST"] == [("POST", "/select")]
+    with app_db.SessionLocal() as db:
+        assert recovery.preference(db, "RECONNECT-A")["last_result"] == "PLAYBACK_VERIFIED"
+
+
+@pytest.mark.parametrize("when", ["before_start", "after_start", "pending", "pause_before_start"])
+def test_ambiguous_stop_cancels_recovery(scenario, when):
+    generation = scenario.arm()
+    if when != "pending":
+        scenario.contract()
+        if when == "after_start":
+            scenario.report("START", position=0)
+    scenario.report("PAUSE" if when == "pause_before_start" else "STOP",
+                    "USER_STOP", position=0 if when == "before_start" else 64)
+    with app_db.SessionLocal() as db:
+        assert recovery.state(db, "RECONNECT-A")[1]["phase"] == "CANCELLED"
+    asyncio.run(scenario.coordinator.run("RECONNECT-A", generation))
+    assert not scenario.calls
 
 
 pytestmark = [pytest.mark.integration, pytest.mark.release]

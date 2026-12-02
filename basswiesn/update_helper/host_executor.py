@@ -134,7 +134,7 @@ class ProductionExecutor:
         with host.directory(job_path, owners={0, self.owner_uid}, final_owners={self.owner_uid}, private=True) as job:
             _write_new(job, env_name, runtime.environment_bytes(self.environment, validation=False), self.owner_uid)
         policy = self.original
-        args = ["create", "--name", name, "--label", LABEL+"="+plan.request_id, "--label", ROLE+"="+role,
+        args = ["create", *runtime.CONTAINER_LOG_ARGS, "--name", name, "--label", LABEL+"="+plan.request_id, "--label", ROLE+"="+role,
             "--network", policy.compose_project+"_default", "--read-only", "--cap-drop", "ALL", "--init",
             "--user", "10001:10001", "--security-opt", "no-new-privileges:true", "--restart", "unless-stopped",
             "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--env-file", job_path+"/"+env_name,

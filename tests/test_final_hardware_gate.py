@@ -65,7 +65,14 @@ def test_soundtouch_post_to_protected_ip_is_blocked_before_network():
     assert called is False
 
 
-def test_protected_device_rejects_preset_write():
+def test_protected_device_rejects_preset_write(monkeypatch):
+    from basswiesn.app.routers import stations_presets
+
+    def unexpected_preflight(*_args, **_kwargs):
+        pytest.fail("A protected preset write must not prepare a URL or create a radio transport")
+
+    monkeypatch.setattr(stations_presets, "_station_location_or_409", unexpected_preflight)
+    monkeypatch.setattr(stations_presets, "SoundTouchClient", unexpected_preflight)
     _set_protected_ips(PROTECTED_IP)
     db = app_db.SessionLocal()
     station = Station(name="Protected Test", stream_url="http://example.test/live.mp3")

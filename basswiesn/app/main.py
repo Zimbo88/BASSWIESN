@@ -6,7 +6,7 @@ import logging
 import platform
 from html import escape
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,7 +17,7 @@ from basswiesn.app.core.errors import install_exception_handlers
 from basswiesn.app.core.frontend_assets import static_revision, versioned_html
 from basswiesn.app.core.admin_boundary import install_admin_boundary
 from basswiesn.app.core.admin_protocols import device_routes
-from basswiesn.app.core.request_context import install_request_observability
+from basswiesn.app.core.request_context import diagnostic_host, install_request_observability, route_template
 from basswiesn.app.core.masterlog import write_masterlog
 from basswiesn.app.services.config_rewrite import HOSTS_DOMAINS
 from basswiesn.app.services.alarm_engine import alarm_engine_loop
@@ -236,7 +236,7 @@ def _mount_web_cloud_compat(app: FastAPI) -> None:
     app.add_api_route("/streaming/account/{account_id}/sources", cloud.streaming_account_sources, methods=["GET"])
     app.add_api_route("/streaming/account/{account_id}/device/{device_id}/presets", cloud.streaming_device_presets, methods=["GET"])
     app.add_api_route("/streaming/account/{account_id}/device/{device_id}/recents", cloud.streaming_device_recents, methods=["GET"])
-    app.add_api_route("/streaming/account/{account_id}/device/{device_id}/recent", cloud.streaming_device_recent, methods=["POST"])
+    app.add_api_route("/streaming/account/{account_id}/device/{device_id}/recent", cloud.streaming_device_recent, methods=["POST"], status_code=201, response_class=Response)
     app.add_api_route("/streaming/account/{account_id}/presets/all", cloud.streaming_account_presets, methods=["GET"])
     app.add_api_route("/core02/svc-bmx-adapter-orion/prod/orion/token", cloud.orion_token, methods=["POST"])
     app.add_api_route("/core02/svc-bmx-adapter-orion/prod/orion/station", cloud.orion_station, methods=["GET"])
@@ -881,21 +881,17 @@ def create_cloud_app() -> FastAPI:
         known_hosts = {item.lower() for item in HOSTS_DOMAINS}
         known_hosts.update({"localhost", "127.0.0.1", settings.lan_host.lower()})
         if host and host not in known_hosts and not is_safe_radio_host(host):
-            fields = {
-                "path": request.url.path,
-                "host": raw_host,
-                "origin": request.headers.get("origin", "")[:500],
-                "referer": request.headers.get("referer", "")[:500],
-                "user_agent": request.headers.get("user-agent", "")[:500],
-            }
-            write_masterlog("unknown_host_detected", **fields)
-            write_masterlog("unknown_hosts_detected", count=1, hosts=[host])
+            # Don't copy arbitrary referers, user agents or request targets
+            # into diagnostics. Only a hostname is useful for routing triage.
+            recorded_host = diagnostic_host(request.headers.get("host", ""))
+            write_masterlog("unknown_host_detected", host=recorded_host)
+            write_masterlog("unknown_hosts_detected", count=1, hosts=[recorded_host])
         response = await call_next(request)
         if response.status_code >= 400:
             write_masterlog(
                 "cloud_request_error",
                 method=request.method,
-                path=request.url.path,
+                path=route_template(request.scope),
                 status_code=response.status_code,
             )
         return response

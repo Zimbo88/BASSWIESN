@@ -32,6 +32,58 @@ def test_busy_reporting_database_isolated_from_provider_contract(monkeypatch, bo
         assert logged == []
 
 
+@pytest.mark.parametrize("failure_point", ["interval_read", "receipt_commit"])
+def test_real_reporting_path_contains_read_and_commit_lock_failures(monkeypatch, failure_point):
+    """Both lock locations recovered from the Pi logs keep the radio contract alive."""
+
+    class LockedSession:
+        def __init__(self):
+            self.rollbacks = 0
+
+        def commit(self):
+            if failure_point == "receipt_commit":
+                raise OperationalError("commit", {}, Exception("database is locked"))
+
+        def rollback(self):
+            self.rollbacks += 1
+
+    class RepositoryWithoutStorage:
+        def __init__(self, _db):
+            pass
+
+        def record_unattributed_report(self, *_args):
+            return False
+
+    db = LockedSession()
+    app = FastAPI()
+    app.include_router(cloud.router)
+    app.dependency_overrides[cloud.get_db] = lambda: db
+    monkeypatch.setattr(cloud, "ResearchStateRepository", RepositoryWithoutStorage)
+    monkeypatch.setattr(cloud, "resolve_request_device", lambda *_args: None)
+    if failure_point == "interval_read":
+        monkeypatch.setattr(
+            cloud,
+            "_provider_interval",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(
+                OperationalError("query", {}, Exception("database is locked"))
+            ),
+        )
+    else:
+        monkeypatch.setattr(cloud, "_provider_interval", lambda *_args, **_kwargs: 6)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/bmx/orion/reporting/station/example",
+            json={"eventType": "TIMED", "timeIntoTrack": 123},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["nextReportIn"] == 6
+    assert response.json()["_embedded"] == {}
+    assert response.headers["X-BASSWIESN-Reporting-Storage"] == "unavailable"
+    assert db.rollbacks == 1
+
+
 def test_finish_diagnostic_has_device_and_media_position_not_free_reason(monkeypatch):
     app = FastAPI()
     app.include_router(cloud.router)

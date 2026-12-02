@@ -26,6 +26,7 @@ def wireless(monkeypatch):
             self.fail = False
             self.raw = {"/info": info(), "/networkInfo": '<networkInfo wifiProfileCount="2"/>',
                         "/getActiveWirelessProfile": '<activeWirelessProfile><ssid>Example</ssid><password>DO-NOT-EXPOSE</password></activeWirelessProfile>',
+                        "/netStats": f'<network-data><devices><device deviceID="{ID}"><deviceSerialNumber>DO-NOT-EXPOSE</deviceSerialNumber><interfaces><interface><name>eth0</name><mac-addr>DO-NOT-EXPOSE</mac-addr><bindings><ipv4address>192.0.2.42</ipv4address></bindings><running>true</running><kind>Wireless</kind><ssid>DO-NOT-EXPOSE</ssid><rssi>Good</rssi><frequencyKHz>0</frequencyKHz></interface></interfaces></device></devices></network-data>',
                         "/getZone": '<zone/>'}
 
         def factory(self, *args, **kwargs):
@@ -68,15 +69,87 @@ def run(wireless, *, method="read", **payload):
 
 
 def test_wireless_get_is_read_only_and_does_not_expose_credentials(wireless):
-    wireless.raw["/networkInfo"] = '<networkInfo wifiProfileCount="2" psk="DO-NOT-EXPOSE"><interface type="WIFI_INTERFACE" state="NETWORK_WIFI_CONNECTED" ssid="Example" signal="GOOD_SIGNAL" key="DO-NOT-EXPOSE"/><unknown>DO-NOT-EXPOSE</unknown></networkInfo>'
+    wireless.raw["/networkInfo"] = '<networkInfo wifiProfileCount="2" psk="DO-NOT-EXPOSE"><interfaces><interface type="WIFI_INTERFACE" state="NETWORK_WIFI_CONNECTED" ssid="Example" signal="GOOD_SIGNAL" key="DO-NOT-EXPOSE"/></interfaces><unknown>DO-NOT-EXPOSE</unknown></networkInfo>'
     result = run(wireless)
     assert result["active_ssid"] == "Example" and result["wifi_profile_count"] == 2
     assert result["supports_multiple_profiles"] is None
     assert "DO-NOT-EXPOSE" not in json.dumps(result)
-    assert wireless.calls == ["/info", "/networkInfo", "/getActiveWirelessProfile"]
+    assert wireless.calls == ["/info", "/networkInfo", "/getActiveWirelessProfile", "/netStats"]
     assert not wireless.writes and not wireless.db.query(ConfigBackup).count()
     assert 'signal="GOOD_SIGNAL"' in result["network_xml"]
     assert result["unknown_fields_omitted"] is True
+    assert result["net_stats_available"] is True
+    assert result["wireless_interface_kind"] == "Wireless"
+    assert result["wireless_interface_running"] is True
+    assert result["wireless_signal_label"] == "Good"
+    assert result["wireless_frequency_khz_raw"] == 0
+    assert result["wireless_medium_not_reflected_by_network_info"] is False
+
+
+def test_net_stats_wireless_can_expose_network_info_medium_disagreement(wireless):
+    wireless.raw["/networkInfo"] = (
+        '<networkInfo wifiProfileCount="1">'
+        '<interfaces><interface type="ETHERNET_INTERFACE" '
+        'state="NETWORK_ETHERNET_CONNECTED"/></interfaces>'
+        '</networkInfo>'
+    )
+    result = run(wireless)
+    assert result["network_interface_types"] == ["ETHERNET_INTERFACE"]
+    assert result["wireless_medium_not_reflected_by_network_info"] is True
+
+
+def test_nested_network_info_rows_are_projected_without_identifiers(wireless):
+    wireless.raw["/networkInfo"] = (
+        '<networkInfo wifiProfileCount="1"><interfaces>'
+        '<interface type="ETHERNET_INTERFACE" state="NETWORK_ETHERNET_DISCONNECTED" '
+        'macAddress="DO-NOT-EXPOSE"/>'
+        '<interface type="WIFI_INTERFACE" state="NETWORK_WIFI_CONNECTED" '
+        'signal="GOOD_SIGNAL" ssid="Example" ipAddress="192.0.2.42"/>'
+        '<interface type="WIFI_INTERFACE" state="NETWORK_WIFI_DISCONNECTED"/>'
+        '</interfaces></networkInfo>'
+    )
+    result = run(wireless)
+    assert result["network_interface_types"] == ["ETHERNET_INTERFACE", "WIFI_INTERFACE"]
+    assert "NETWORK_ETHERNET_DISCONNECTED" in result["network_xml"]
+    assert "NETWORK_WIFI_CONNECTED" in result["network_xml"]
+    assert "NETWORK_WIFI_DISCONNECTED" in result["network_xml"]
+    assert "GOOD_SIGNAL" in result["network_xml"]
+    assert "DO-NOT-EXPOSE" not in json.dumps(result)
+    assert "192.0.2.42" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("stats", [
+    '<network-data><devices/></network-data>',
+    '<wrong/>',
+    '<!DOCTYPE network-data [<!ENTITY x "secret">]><network-data>&x;</network-data>',
+    'x' * 131073,
+])
+def test_unknown_or_unsafe_net_stats_is_optional_and_never_exposed(wireless, stats):
+    wireless.raw["/netStats"] = stats
+    result = run(wireless)
+    assert result["status"] == "OBSERVED"
+    assert result["net_stats_available"] is False
+    assert "secret" not in json.dumps(result)
+
+
+def test_unknown_net_stats_signal_and_network_type_are_not_exposed(wireless):
+    wireless.raw["/networkInfo"] = (
+        '<networkInfo><interfaces><interface type="DO-NOT-EXPOSE" '
+        'state="UNKNOWN"/></interfaces></networkInfo>'
+    )
+    wireless.raw["/netStats"] = wireless.raw["/netStats"].replace(
+        "<rssi>Good</rssi>", "<rssi>DO-NOT-EXPOSE</rssi>"
+    )
+    result = run(wireless)
+    assert result["network_interface_types"] == []
+    assert result["wireless_signal_label"] is None
+    assert "DO-NOT-EXPOSE" not in json.dumps(result)
+
+
+def test_wrong_net_stats_identity_is_not_downgraded_to_optional(wireless):
+    wireless.raw["/netStats"] = wireless.raw["/netStats"].replace(ID, "BB22CC33DD44")
+    result = run(wireless)
+    assert result["detail"]["code"] == "IDENTITY_MISMATCH"
 
 
 def test_legacy_survey_get_rejected_without_contact(wireless):

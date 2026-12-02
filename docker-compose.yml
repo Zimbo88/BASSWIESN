@@ -1,6 +1,13 @@
+x-container-logging: &container-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   basswiesn:
     build: .
+    logging: *container-logging
     env_file:
       - .env
     # Production defaults to the image's non-root 10001:10001.  A local
@@ -45,6 +52,7 @@ services:
   basswiesn-hardened-preview:
     profiles: ["hardened-lan-preview"]
     build: .
+    logging: *container-logging
     env_file:
       - .env
     environment:

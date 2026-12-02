@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from basswiesn.app.core.xml_safety import parse_xml
+from basswiesn.app.core.request_context import diagnostic_host, route_template
 from basswiesn.app.db import get_db
 from basswiesn.app.models import Device, MetadataState, Preset, Setting, Station
 from basswiesn.app.services.preset_transactions import active_delete_buttons
@@ -36,7 +37,6 @@ from basswiesn.app.services.metadata_engine import (
     clock_display_projection,
 )
 from basswiesn.app.services.restrictions import parse_restrictions
-from basswiesn.app.services.telemetry_analysis import redact_mapping
 from basswiesn.app.core.masterlog import write_masterlog
 from basswiesn.app.config import get_settings
 from basswiesn.app.services.orion import OrionLocationError, StationDescriptor, decode_orion_data, playback_response, station_contract_key, station_location
@@ -53,7 +53,16 @@ from basswiesn.app.services.playback_safety_gate import (
 router = APIRouter(tags=["cloud"])
 
 STREAMING_MEDIA_TYPE = "application/vnd.bose.streaming-v1.2+xml"
+MAX_RECENT_BODY_BYTES = 64 * 1024
 GROUPS: dict[str, dict] = {}
+
+
+def _log_callback(db: Session, request: Request, service: str, *, status_code: int = 200) -> None:
+    # Raw XML bodies, unlike our route templates, may contain credentials or
+    # opaque station descriptors. Protocol state belongs to its owner, not to
+    # an unstructured second copy in HTTP diagnostics.
+    log_request(db, direction="in", service=service, method=request.method, path=route_template(request.scope),
+                host=diagnostic_host(request.headers.get("host", "")), status_code=status_code)
 
 
 def _json_or_xml_credentials(raw: str, source: str = "") -> dict:
@@ -341,7 +350,7 @@ def provider_settings_xml(account_id: str) -> str:
 
 @router.get("/")
 async def cloud_root(request: Request, db: Session = Depends(get_db)) -> Response:
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "cloud")
     return Response("<status>OK</status>", media_type="application/xml")
 
 
@@ -356,7 +365,7 @@ async def cloud_about() -> str:
 async def streaming_sourceproviders(request: Request, db: Session = Depends(get_db)) -> Response:
     body = sourceproviders_xml()
     headers = {"ETag": '"basswiesn-sourceproviders-v1"'}
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return Response(body, media_type=STREAMING_MEDIA_TYPE, headers=headers)
 
 
@@ -364,14 +373,13 @@ async def streaming_sourceproviders(request: Request, db: Session = Depends(get_
 @router.get("/bmx/registry/v1/introspect")
 async def provider_discovery(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     services = [{key: value for key, value in service.items() if key != "credential"} for service in provider_rows()]
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "cloud")
     return JSONResponse({"services": services})
 
 
 @router.post("/streaming/support/power_on")
 async def streaming_power_on(request: Request, db: Session = Depends(get_db)) -> Response:
-    body = (await request.body()).decode("utf-8", errors="replace")
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=body)
+    _log_callback(db, request, "streaming")
     return Response("<status>OK</status>", media_type=STREAMING_MEDIA_TYPE)
 
 
@@ -380,15 +388,14 @@ async def streaming_token(device_id: str, request: Request, db: Session = Depend
     token = f"st-local-token-{device_id}"
     auth = f"Bearer {token}"
     body = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><bearertoken value="{auth}"></bearertoken>'
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return Response(body, media_type=STREAMING_MEDIA_TYPE, headers={"Authorization": auth})
 
 
 @router.get("/v1/blacklist/{device_id}")
 @router.post("/v1/blacklist/{device_id}")
 async def device_blacklist(device_id: str, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
-    body = (await request.body()).decode("utf-8", errors="replace") if request.method == "POST" else ""
-    log_request(db, direction="in", service="blacklist", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=body)
+    _log_callback(db, request, "blacklist")
     return JSONResponse({"device_id": device_id, "blacklist": [], "status": "ok"})
 
 
@@ -396,22 +403,21 @@ async def device_blacklist(device_id: str, request: Request, db: Session = Depen
 async def streaming_account_full(account_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = account_full_xml(account_id, db)
     headers = {"ETag": _preset_etag(body)}
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return Response(body, media_type=STREAMING_MEDIA_TYPE, headers=headers)
 
 
 @router.get("/streaming/account/{account_id}/provider_settings")
 async def streaming_provider_settings(account_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = provider_settings_xml(account_id)
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return Response(body, media_type=STREAMING_MEDIA_TYPE)
 
 
 @router.api_route("/serviceSettings", methods=["GET", "POST"])
 @router.api_route("/getServiceSettings", methods=["GET", "POST"])
 async def service_settings(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
-    body = (await request.body()).decode("utf-8", errors="replace") if request.method == "POST" else ""
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=redact_support_text(body))
+    _log_callback(db, request, "cloud")
     return JSONResponse({"quality": "high", "region": "DE", "premium": True, "retryAllowed": True, "retryDelay": 5})
 
 
@@ -425,7 +431,7 @@ async def station_info(request: Request, db: Session = Depends(get_db)) -> JSONR
         "logo": station.image_url if station else "",
         "genre": "Mixed",
     }
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "cloud")
     return JSONResponse(body)
 
 
@@ -434,7 +440,7 @@ async def set_music_service_account(request: Request, db: Session = Depends(get_
     raw = (await request.body()).decode("utf-8", errors="replace")
     payload = _json_or_xml_credentials(raw)
     source = str(payload.get("source") or payload.get("sourceName") or payload.get("service") or "PANDORA").upper()
-    log_request(db, direction="in", service="credentials", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=redact_support_text(raw))
+    _log_callback(db, request, "credentials")
     return JSONResponse(_credential_response(source, "Credentials", payload))
 
 
@@ -443,7 +449,7 @@ async def set_music_service_oauth_account(request: Request, db: Session = Depend
     raw = (await request.body()).decode("utf-8", errors="replace")
     payload = _json_or_xml_credentials(raw)
     source = str(payload.get("source") or payload.get("src") or payload.get("service") or "SPOTIFY").upper()
-    log_request(db, direction="in", service="oauth", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=redact_support_text(raw))
+    _log_callback(db, request, "oauth")
     return JSONResponse(_credential_response(source, "OAuthCredentials", payload))
 
 
@@ -451,7 +457,7 @@ async def set_music_service_oauth_account(request: Request, db: Session = Depend
 async def group_state(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     if request.app.state.admin_settings.admin_auth_mode == "required":
         return await _scoped_group(request, db, "state")
-    log_request(db, direction="in", service="group", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "group")
     return JSONResponse({"groups": list(GROUPS.values()), "clockSyncAssist": "lab", "leaderFailover": "state-only"})
 
 
@@ -470,7 +476,7 @@ async def group_create(request: Request, db: Session = Depends(get_db)) -> JSONR
         "status": "active",
     }
     GROUPS[group_id] = group
-    log_request(db, direction="in", service="group", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=str(payload)[:1000])
+    _log_callback(db, request, "group")
     return JSONResponse({"ok": True, "group": group})
 
 
@@ -486,7 +492,7 @@ async def group_update(request: Request, db: Session = Depends(get_db)) -> JSONR
             group[key] = payload[key]
     group["updated_at"] = datetime.now(UTC).isoformat()
     GROUPS[group["group_id"]] = group
-    log_request(db, direction="in", service="group", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=str(payload)[:1000])
+    _log_callback(db, request, "group")
     return JSONResponse({"ok": True, "group": group})
 
 
@@ -497,7 +503,7 @@ async def group_delete(request: Request, db: Session = Depends(get_db)) -> JSONR
     payload = await request.json() if request.headers.get("content-type", "").startswith("application/json") else {}
     group_id = str(payload.get("group_id") or payload.get("id") or "")
     removed = GROUPS.pop(group_id, None) if group_id else None
-    log_request(db, direction="in", service="group", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=str(payload)[:1000])
+    _log_callback(db, request, "group")
     return JSONResponse({"ok": True, "deleted": bool(removed), "group_id": group_id})
 
 
@@ -514,8 +520,7 @@ async def _scoped_group(request: Request, db: Session, action: GroupAction) -> J
         except (ValueError, UnicodeError):
             raise GroupError("GROUP_SCHEMA_INVALID") from None
     result = group_operation(db, peer=peer, action=action, payload=payload)
-    log_request(db, direction="in", service="group", method=request.method, path=request.url.path,
-                host=request.headers.get("host", ""), status_code=200, body="")
+    _log_callback(db, request, "group")
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
@@ -559,7 +564,7 @@ async def streaming_add_device(account_id: str, request: Request, db: Session = 
         f'<name>{escape(name)}</name><updatedOn>{now}</updatedOn></device>'
     )
     location = f"/streaming/account/{account_id}/device/{device_id}"
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=201, body=raw)
+    _log_callback(db, request, "streaming", status_code=201)
     return Response(body, status_code=201, media_type=STREAMING_MEDIA_TYPE, headers={"Location": location})
 
 
@@ -571,28 +576,26 @@ async def streaming_get_device(account_id: str, device_id: str, request: Request
     )
     if not body.strip().startswith("<device"):
         body = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><devices>{body}</devices>'
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return Response(body, media_type=STREAMING_MEDIA_TYPE)
 
 
 @router.put("/streaming/account/{account_id}/device/{device_id}")
 async def streaming_put_device(account_id: str, device_id: str, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
-    body = (await request.body()).decode("utf-8", errors="replace")
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=redact_support_text(body))
+    _log_callback(db, request, "streaming")
     return JSONResponse({"status": "ok", "action": "accepted", "account": account_id, "device": device_id})
 
 
 @router.delete("/streaming/account/{account_id}/device/{device_id}")
 async def streaming_delete_device(account_id: str, device_id: str, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return JSONResponse({"status": "ok", "action": "noop", "account": account_id, "device": device_id})
 
 
 @router.post("/streaming/account/{account_id}/device/{device_id}/heartbeat")
 @router.post("/streaming/account/{account_id}/device/{device_id}/keepalive")
 async def streaming_device_keepalive(account_id: str, device_id: str, request: Request, db: Session = Depends(get_db)) -> JSONResponse:
-    body = (await request.body()).decode("utf-8", errors="replace")
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=redact_support_text(body))
+    _log_callback(db, request, "streaming")
     return JSONResponse({"status": "ok", "action": "keepalive", "account": account_id, "device": device_id})
 
 
@@ -600,7 +603,7 @@ async def streaming_device_keepalive(account_id: str, device_id: str, request: R
 async def streaming_account_sources(account_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sources>' + account_source_rows_xml() + "</sources>"
     etag = _preset_etag(body)
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers={"ETag": etag})
     return Response(body, media_type=STREAMING_MEDIA_TYPE, headers={"ETag": etag})
@@ -610,7 +613,7 @@ async def streaming_account_sources(account_id: str, request: Request, db: Sessi
 async def streaming_device_presets(account_id: str, device_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = marge_presets_xml(db, device_id)
     etag = _preset_etag(body)
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers={"ETag": etag})
     return Response(body, media_type=STREAMING_MEDIA_TYPE, headers={"ETag": etag})
@@ -620,17 +623,53 @@ async def streaming_device_presets(account_id: str, device_id: str, request: Req
 async def streaming_device_recents(account_id: str, device_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = marge_recents_xml()
     etag = _preset_etag(body)
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers={"ETag": etag})
     return Response(body, media_type=STREAMING_MEDIA_TYPE, headers={"ETag": etag})
 
 
-@router.post("/streaming/account/{account_id}/device/{device_id}/recent")
+@router.post(
+    "/streaming/account/{account_id}/device/{device_id}/recent",
+    status_code=201,
+    response_class=Response,
+)
 async def streaming_device_recent(account_id: str, device_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
-    body = (await request.body()).decode("utf-8", errors="replace")
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=body)
-    return Response(marge_recents_xml(), media_type=STREAMING_MEDIA_TYPE)
+    """Acknowledge one Marge recent using BoseApp's confirmed wire contract.
+
+    The analyzed BoseApp builds require HTTP 201 and parse a
+    singular ``recent`` document here.  BASSWIESN previously returned HTTP 200
+    plus the plural collection ``recents``; real 27.0.6 radios consequently
+    selected the AddRecent failure callback even though playback continued.
+
+    The firmware schemas make every recent field optional, while durable ID
+    and retention semantics are not established.  Preserve the safely parsed
+    device document as the acknowledgement instead of inventing an ID or
+    claiming persistence that did not happen.
+    """
+
+    # Legacy listeners do not prebuffer bodies behind DeviceIngress. Enforce
+    # this route's own limit while reading, not after request.body() buffers it.
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > MAX_RECENT_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="recent payload is too large")
+        raw.extend(chunk)
+    try:
+        recent = parse_xml(bytes(raw))
+    except ET.ParseError as exc:
+        raise HTTPException(status_code=400, detail="invalid recent XML") from exc
+    local_name = str(recent.tag).rsplit("}", 1)[-1]
+    if local_name != "recent":
+        raise HTTPException(status_code=400, detail="recent XML root is required")
+    body = ET.tostring(recent, encoding="unicode")
+    _log_callback(db, request, "streaming", status_code=201)
+    return Response(
+        body,
+        status_code=201,
+        media_type=STREAMING_MEDIA_TYPE,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/streaming/account/{account_id}/presets/all")
@@ -641,15 +680,14 @@ async def streaming_account_presets(account_id: str, request: Request, db: Sessi
                    if _device_account_uuid(item) == account_id), None)
     body = marge_presets_xml(db, device.device_id) if device else '<?xml version="1.0" encoding="UTF-8"?><presets/>'
     etag = _preset_etag(body)
-    log_request(db, direction="in", service="streaming", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "streaming")
     return Response(body, media_type="application/vnd.bose.streaming-v1.1+xml", headers={"ETag": etag})
 
 
 @router.post("/core02/svc-bmx-adapter-orion/prod/orion/token")
 async def orion_token(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
-    body = (await request.body()).decode("utf-8", errors="replace")
     token = f"orion-local-token-{int(time.time())}"
-    log_request(db, direction="in", service="orion", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=redact_support_text(body))
+    _log_callback(db, request, "orion")
     return JSONResponse(
         {
             "_embedded": {"bmx_account": {"displayName": "basswiesn", "username": ""}},
@@ -721,7 +759,7 @@ async def bmx_registry(request: Request, db: Session = Depends(get_db)) -> JSONR
         "askAgainAfter": 60000,
         "bmx_services": registry_services,
     }
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "cloud")
     return JSONResponse(body)
 
 
@@ -729,7 +767,7 @@ async def bmx_registry(request: Request, db: Session = Depends(get_db)) -> JSONR
 @router.get("/bmx/registry/servicesAvailability")
 async def bmx_services_availability(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     body = {"services": [{"canAdd": service["can_add"], "canRemove": service["can_remove"], "service": service["name"]} for service in provider_rows() if service["visible"]]}
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "cloud")
     return JSONResponse(body)
 
 
@@ -745,7 +783,7 @@ async def orion_service(request: Request, db: Session = Depends(get_db)) -> JSON
     }
     service = next(item for item in provider_rows() if item["name"] == "LOCAL_INTERNET_RADIO")
     body = _bmx_service_descriptor(service, base, icons)
-    log_request(db, direction="in", service="cloud", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "cloud")
     return JSONResponse(body)
 
 
@@ -801,7 +839,6 @@ async def _unsupported_provider_contract(
 ) -> JSONResponse:
     """Reject an old experimental provider surface without fake success."""
 
-    raw = await request.body()
     device = resolve_request_device(db, request)
     ResearchStateRepository(db).record_event(
         device_id=device.device_id if device else None,
@@ -813,21 +850,12 @@ async def _unsupported_provider_contract(
             "provider_id": provider_id,
             "contract": contract,
             "method": request.method,
-            "path": request.url.path,
+            "path": route_template(request.scope),
             "playback_action": "NONE",
         },
     )
     db.commit()
-    log_request(
-        db,
-        direction="in",
-        service=f"bmx-{provider_id.lower()}-unsupported",
-        method=request.method,
-        path=request.url.path,
-        host=request.headers.get("host", ""),
-        status_code=501,
-        body=redact_support_text(raw.decode("utf-8", errors="replace")),
-    )
+    _log_callback(db, request, f"bmx-{provider_id.lower()}-unsupported", status_code=501)
     return JSONResponse(
         {
             "type": "https://basswiesn.local/problems/provider-contract-unsupported",
@@ -1003,7 +1031,7 @@ async def orion_station(request: Request, db: Session = Depends(get_db)) -> JSON
             domain="provider_contract",
             error=type(exc).__name__,
         )
-    log_request(db, direction="in", service="orion", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "orion")
     write_masterlog(
         "orion_audio_contract_served",
         station_id=descriptor.tunein_id,
@@ -1025,15 +1053,7 @@ async def now_playing(
 
     device = resolve_request_device(db, request)
     body = _orion_now_playing_payload(db, device, station_id)
-    log_request(
-        db,
-        direction="in",
-        service="orion-metadata",
-        method=request.method,
-        path=request.url.path,
-        host=request.headers.get("host", ""),
-        status_code=200,
-    )
+    _log_callback(db, request, "orion-metadata")
     return JSONResponse(body)
 
 
@@ -1231,7 +1251,7 @@ def _persist_reporting_response(request: Request, db: Session, *, station_id: st
     device = resolve_request_device(db, request)
     repository = ResearchStateRepository(db)
     if device is not None:
-        repository.record_reporting_success(
+        retain_receipt = repository.record_reporting_success(
             device.device_id,
             provider_id,
             next_due_at=next_due,
@@ -1245,33 +1265,27 @@ def _persist_reporting_response(request: Request, db: Session, *, station_id: st
             observed_at=observed,
         )
     else:
-        repository.record_event(
-            device_id=None,
-            domain="REPORTING",
-            code="UNATTRIBUTED_REPORT_OK",
-            message="Provider report accepted without a known device mapping.",
-            evidence={"station_id": station_id, "fields": report_fields},
-            occurred_at=observed,
-        )
+        retain_receipt = repository.record_unattributed_report(station_id, report_fields, observed)
     db.commit()
-    log_request(
-        db,
-        direction="in",
-        service=service,
-        method=request.method,
-        path=request.url.path,
-        host=request.headers.get("host", ""),
-        status_code=200,
-        body=redact_support_text(json.dumps(report_fields, ensure_ascii=False)),
-    )
+    if retain_receipt:
+        log_request(
+            db,
+            direction="in",
+            service=service,
+            method=request.method,
+            path=route_template(request.scope),
+            host=diagnostic_host(request.headers.get("host", "")),
+            status_code=200,
+            body=redact_support_text(json.dumps(report_fields, ensure_ascii=False)),
+        )
+        write_masterlog(
+            "reporting_ack",
+            provider_id=provider_id,
+            station_id=station_id,
+            nextReportIn=interval,
+            device_id=device.device_id if device is not None else "",
+        )
     link = str(request.url.replace(query=""))
-    write_masterlog(
-        "reporting_ack",
-        provider_id=provider_id,
-        station_id=station_id,
-        nextReportIn=interval,
-        device_id=device.device_id if device is not None else "",
-    )
     if report_fields.get("eventType") == "STOP":
         # The old request log lacked a device identity, requiring timestamp
         # correlation to attribute FINISH events. Log bounded enum evidence,
@@ -1379,20 +1393,20 @@ async def bmx_resolve(request: Request, db: Session = Depends(get_db)) -> JSONRe
 @router.get("/v1/systems/devices/{device_id}/presets")
 async def marge_presets(device_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = _content_presets_xml(db, device_id)
-    log_request(db, direction="in", service="marge", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "marge")
     return Response(body, media_type="application/xml")
 
 
 @router.get("/v1/systems/devices/{device_id}/sources")
 async def marge_sources(device_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
-    log_request(db, direction="in", service="marge", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "marge")
     return Response(sources_xml(), media_type="application/xml")
 
 
 @router.get("/v1/systems/devices/{device_id}")
 async def marge_full(device_id: str, request: Request, db: Session = Depends(get_db)) -> Response:
     body = f'<?xml version="1.0" encoding="UTF-8"?><boseAccount>{sources_xml()}{_content_presets_xml(db, device_id)}<recents /></boseAccount>'
-    log_request(db, direction="in", service="marge", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200)
+    _log_callback(db, request, "marge")
     return Response(body, media_type="application/xml")
 
 
@@ -1417,7 +1431,7 @@ async def put_preset(account_id: str, device_id: str, button: int, request: Requ
             content=body,
         ))
         db.commit()
-        log_request(db, direction="in", service="marge", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=body)
+        _log_callback(db, request, "marge")
         response_body = marge_presets_xml(db, device_id)
         return Response(response_body, media_type=STREAMING_MEDIA_TYPE, headers={"ETag": _preset_etag(response_body)})
     preset = db.query(Preset).filter(Preset.device_id == device_id, Preset.button == button).one_or_none()
@@ -1440,7 +1454,7 @@ async def put_preset(account_id: str, device_id: str, button: int, request: Requ
         f"<itemName>{escape(name)}</itemName><containerArt>{escape(art)}</containerArt></ContentItem>"
     )
     db.commit()
-    log_request(db, direction="in", service="marge", method=request.method, path=request.url.path, host=request.headers.get("host", ""), status_code=200, body=body)
+    _log_callback(db, request, "marge")
     response_body = marge_presets_xml(db, device_id)
     return Response(response_body, media_type=STREAMING_MEDIA_TYPE, headers={"ETag": _preset_etag(response_body)})
 
@@ -1486,15 +1500,7 @@ async def remove_preset(
         if preset is not None:
             db.delete(preset)
     db.commit()
-    log_request(
-        db,
-        direction="in",
-        service="marge",
-        method=request.method,
-        path=request.url.path,
-        host=request.headers.get("host", ""),
-        status_code=200,
-    )
+    _log_callback(db, request, "marge")
     response_body = marge_presets_xml(db, device_id)
     return Response(
         response_body,
@@ -1519,24 +1525,13 @@ async def cloud_catch_all(path: str, request: Request, db: Session = Depends(get
     url_path = "/" + path
     if url_path in {"/favicon.ico", "/robots.txt"}:
         return Response(status_code=204)
-    raw_body = await request.body()
-    headers = redact_mapping({
-        "host": request.headers.get("host", ""),
-        "user-agent": request.headers.get("user-agent", ""),
-        "content-type": request.headers.get("content-type", ""),
-        "authorization": request.headers.get("authorization", ""),
-        "cookie": request.headers.get("cookie", ""),
-    })
-    remote = request.client.host if request.client else ""
-    body_preview = redact_support_text(raw_body[:4096].decode("utf-8", errors="replace"))
+    # Unknown contracts have no safe field schema. Even innocuous-looking
+    # path segments or a base64 query can contain an entire signed URL.
+    logged_path = route_template(request.scope)
     metadata = {
         "event": "unknown_cloud_request",
         "method": request.method,
-        "path": url_path,
-        "query": str(request.url.query),
-        "headers": headers,
-        "remote_addr": remote,
-        "body_preview": body_preview,
+        "path": logged_path,
     }
     unsupported_status = 501 if request.method in {"POST", "PUT", "DELETE"} else 404
     log_request(
@@ -1544,12 +1539,11 @@ async def cloud_catch_all(path: str, request: Request, db: Session = Depends(get
         direction="in",
         service="cloud-catchall",
         method=request.method,
-        path=url_path,
-        host=str(headers.get("host") or ""),
+        path=logged_path,
         status_code=204 if request.method == "OPTIONS" else unsupported_status,
         body=json_dumps_safe(metadata),
     )
-    write_masterlog("unknown_cloud_request", method=request.method, path=url_path, query=str(request.url.query), host=headers.get("host", ""), remote_addr=remote)
+    write_masterlog("unknown_cloud_request", method=request.method, path=logged_path)
     request_device = resolve_request_device(db, request)
     ResearchStateRepository(db).record_event(
         device_id=request_device.device_id if request_device else None,
@@ -1559,7 +1553,7 @@ async def cloud_catch_all(path: str, request: Request, db: Session = Depends(get
         message="An unknown cloud contract was rejected without changing state.",
         evidence={
             "method": request.method,
-            "path": url_path,
+            "path": logged_path,
             "status_code": unsupported_status,
         },
     )

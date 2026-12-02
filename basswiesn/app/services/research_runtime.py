@@ -47,7 +47,6 @@ from basswiesn.app.services.metadata_engine import (
     MetadataProvenance,
     MetadataScheduler,
     MetadataSnapshot,
-    mark_metadata_stale,
     metadata_changes,
     normalize_metadata,
 )
@@ -451,7 +450,7 @@ class ResearchRuntime:
         report_resolver: ReportResolver | None = None,
         reporting_transport: httpx.AsyncBaseTransport | None = None,
         clock: Clock | None = None,
-        metadata_stale_after_seconds: int = DEFAULT_METADATA_STALE_AFTER_SECONDS,
+        metadata_stale_after_seconds: int | None = None,
         metadata_coalesce_seconds: float = BOSEAPP_COALESCE_SECONDS,
         retention_interval_seconds: int = 24 * 60 * 60,
         reporting_backoff_seconds: tuple[int, ...] = DEFAULT_RETRY_BACKOFF_SECONDS,
@@ -459,7 +458,15 @@ class ResearchRuntime:
     ) -> None:
         self._session_factory = session_factory
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._metadata_stale_after = max(5, int(metadata_stale_after_seconds))
+        # A periodic readback can only refresh after the poll, device I/O
+        # and coalesced publish. Expiring at the poll interval produces a
+        # spurious STALE transition on every healthy five-minute cycle.
+        self._metadata_stale_after = (
+            max(DEFAULT_METADATA_STALE_AFTER_SECONDS,
+                get_settings().playback_keepalive_interval_seconds + 60)
+            if metadata_stale_after_seconds is None
+            else max(5, int(metadata_stale_after_seconds))
+        )
         self._retention_interval = max(60, int(retention_interval_seconds))
         self._report_resolver = report_resolver or _resolve_report_host
         self._reporting_transport = reporting_transport
@@ -945,24 +952,16 @@ class ResearchRuntime:
             current_db = self._session_factory()
             reschedule = False
             try:
-                current = (
-                    current_db.query(MetadataState)
-                    .filter(MetadataState.device_id == device_id)
-                    .one_or_none()
-                )
-                if current is None or current.updated_at is None or current.stale:
-                    return
-                if aware_utc(current.updated_at) != expected_updated_at:
+                detected_at = _clock_utc(self._clock)
+                if detected_at < due_at:
+                    # A wall-clock adjustment can move an absolute deadline.
                     reschedule = True
                     return
-                snapshot = mark_metadata_stale(
-                    _metadata_snapshot(current),
-                    now=_clock_utc(self._clock),
-                    stale_after_s=self._metadata_stale_after,
+                marked = ResearchStateRepository(current_db).mark_metadata_stale_if_current(
+                    device_id, last_observed=expected_updated_at, detected_at=detected_at,
                 )
-                if snapshot.stale:
-                    ResearchStateRepository(current_db).upsert_metadata(device_id, snapshot)
-                    current_db.commit()
+                current_db.commit()
+                reschedule = not marked
             except Exception:
                 current_db.rollback()
                 raise
@@ -1124,6 +1123,14 @@ class ResearchRuntime:
         finally:
             db.close()
 
+    def _next_retention_delay(self) -> int:
+        # Drain pre-existing backlogs one bounded transaction per minute,
+        # never an unbounded purge during application startup.
+        last = self.last_retention_result or {}
+        if int(last.get("deleted_total", 0)) >= int(last.get("batch_size", 1)):
+            return min(60, self._retention_interval)
+        return self._retention_interval
+
     def _schedule_retention(self) -> None:
         if self._retention_task is not None and not self._retention_task.done():
             return
@@ -1131,8 +1138,12 @@ class ResearchRuntime:
         async def run_once_then_rearm() -> None:
             current_task = asyncio.current_task()
             try:
-                await asyncio.sleep(self._retention_interval)
+                await asyncio.sleep(self._next_retention_delay())
                 self.run_retention_once()
+            except Exception as exc:
+                # One locked/busy database must not kill all future retention.
+                self.last_retention_result = None
+                write_masterlog("research_retention_failed", error_type=type(exc).__name__)
             finally:
                 if self._retention_task is current_task:
                     self._retention_task = None

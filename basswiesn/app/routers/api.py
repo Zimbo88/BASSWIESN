@@ -161,7 +161,14 @@ async def device_provider_status(device_id: str, db: Session = Depends(get_db)) 
         available = availability.get(name)
         status = str((available or source or {}).get("status", "")).upper()
         parsed = parsed_providers.get(name, {})
-        providers.append({"name": name, "provider_id": service["provider_id"], "registered": source is not None or bool(parsed), "available": bool(parsed.get("available")) or (available is not None and status not in {"UNAVAILABLE", "ERROR"}), "ready": bool(parsed.get("ready")) or status == "READY", "oauth_dummy_injected": bool(source and source.get("credential_present") and service["auth_model"] == "oauth"), "visible_in_sources": bool(parsed.get("visible_in_sources")) or source is not None, "auth_model": service["auth_model"], "can_add": parsed.get("can_add", service["can_add"]), "can_remove": parsed.get("can_remove", service["can_remove"]), "source_status": parsed.get("source_status", status)})
+        availability_evidence = (
+            parsed.get("service_available")
+            if parsed.get("service_observed")
+            else parsed.get("source_available")
+            if parsed.get("source_observed")
+            else None
+        )
+        providers.append({"name": name, "provider_id": service["provider_id"], "registered": source is not None or bool(parsed), "available": availability_evidence is True, "ready": availability_evidence is True, "availability": "AVAILABLE" if availability_evidence is True else "UNAVAILABLE" if availability_evidence is False else "UNKNOWN", "oauth_dummy_injected": bool(source and source.get("credential_present") and service["auth_model"] == "oauth"), "visible_in_sources": bool(parsed.get("visible_in_sources")) or source is not None, "auth_model": service["auth_model"], "can_add": parsed.get("can_add", service["can_add"]), "can_remove": parsed.get("can_remove", service["can_remove"]), "source_status": parsed.get("source_status", status)})
     return {"device_id": device_id, "providers": providers, "runtime_state": runtime}
 
 

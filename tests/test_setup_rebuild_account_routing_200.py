@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from basswiesn.app.services.setup_rebuild.radio_adapter import RadioSetupAdapter
+from basswiesn.app.services.setup_rebuild.cli17000 import CliResult
 from basswiesn.app.services.setup_rebuild.server_target import ServerTarget
 
 
@@ -47,11 +48,32 @@ def test_existing_local_account_still_reapplies_route_after_reboot(monkeypatch, 
         route_calls.append(_target.host)
         return SimpleNamespace(responses=[])
 
+    readbacks = 0
+
+    async def read_route(_row):
+        nonlocal readbacks
+        readbacks += 1
+        base = f"http://{target.host}:{target.cloud_port}"
+        return CliResult(
+            "read_current_config",
+            (),
+            (
+                "<CurrentSystemConfiguration>"
+                f"<bmxRegistryUrl>{base}/bmx/registry/v1/services</bmxRegistryUrl>"
+                f"<margeServerUrl>{base}</margeServerUrl>"
+                f"<swUpdateUrl>{base}/updates/soundtouch</swUpdateUrl>"
+                f"<statsServerUrl>{base}</statsServerUrl>"
+                "</CurrentSystemConfiguration>"
+            ),
+        )
+
     monkeypatch.setattr(adapter, "_apply_route_with_retry", apply_route)
+    monkeypatch.setattr(adapter, "_read_current_route_with_retry", read_route)
     result = asyncio.run(adapter.pair_account(row, target))
 
     assert result["account_paired"] is True
     assert result["account_changed"] is False
     assert result["routing_restored_after_pairing"] is True
     assert route_calls == ["192.0.2.185"]
+    assert readbacks == 1
     assert client.posts == []

@@ -9,7 +9,7 @@ from basswiesn.app.core.frontend_assets import asset_digest, static_revision
 
 
 def test_app_version_is_exposed_consistently():
-    assert __version__ == "5.0.0"
+    assert __version__ == "5.0.1"
     assert get_settings().version == __version__
 
     with TestClient(create_web_app()) as client:

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
+
+import httpx
 import pytest
 
 from basswiesn.app.services.setup_rebuild.radio_adapter import RadioSetupAdapter
@@ -66,3 +69,93 @@ def test_reboot_readback_ignores_pre_shutdown_http_success(monkeypatch):
 
     assert result["marker"] == "post-reboot"
     assert observations == ["pre-reboot", "offline", "post-reboot"]
+
+
+def test_setup_readiness_waits_for_handlers_after_info_without_writing(monkeypatch):
+    adapter = RadioSetupAdapter(reboot_timeout=30)
+    row = SimpleNamespace(
+        device_id="A1B2C3D4E5F6",
+        ip_address="192.0.2.42",
+        expected_model="SoundTouch 20",
+    )
+
+    class Client:
+        def __init__(self):
+            self.sources_failures = 2
+            self.reads: list[str] = []
+            self.writes: list[tuple[str, str]] = []
+
+        async def get_xml(self, path):
+            self.reads.append(path)
+            if path == "/sources" and self.sources_failures:
+                self.sources_failures -= 1
+                request = httpx.Request("GET", "http://192.0.2.42:8090/sources")
+                response = httpx.Response(503, request=request, text="Error 2016")
+                raise httpx.HTTPStatusError("handler not ready", request=request, response=response)
+            return {
+                "/sources": '<sources deviceID="A1B2C3D4E5F6" />',
+                "/presets": '<presets deviceID="A1B2C3D4E5F6" />',
+                "/volume": '<volume deviceID="A1B2C3D4E5F6" />',
+            }[path]
+
+        async def post_xml(self, path, body):
+            self.writes.append((path, body))
+            raise AssertionError("readiness observation must not write")
+
+    client = Client()
+
+    async def identify(_row):
+        return {"verified": True, "device_id": row.device_id}
+
+    async def no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(adapter, "identify", identify)
+    monkeypatch.setattr(adapter, "_client", lambda _row: client)
+    monkeypatch.setattr(
+        "basswiesn.app.services.setup_rebuild.radio_adapter.assert_transport_allowed",
+        lambda value, **_kwargs: value,
+    )
+    monkeypatch.setattr(
+        "basswiesn.app.services.setup_rebuild.radio_adapter.asyncio.sleep",
+        no_sleep,
+    )
+
+    result = asyncio.run(adapter._wait_for_setup_control_readiness(row))
+
+    assert result == {
+        "listener_identity_verified": True,
+        "control_plane_ready": True,
+        "readiness_attempts": 3,
+        "readiness_endpoints": ["/presets", "/sources", "/volume"],
+    }
+    assert client.reads == ["/sources", "/sources", "/sources", "/presets", "/volume"]
+    assert client.writes == []
+
+
+def test_reconnect_requires_identity_transition_then_control_readiness(monkeypatch):
+    adapter = RadioSetupAdapter()
+    order: list[str] = []
+
+    async def reboot_identity(_row):
+        order.append("identity-transition")
+        return {"verified": True}
+
+    async def control_readiness(_row):
+        order.append("control-readiness")
+        return {
+            "listener_identity_verified": True,
+            "control_plane_ready": True,
+            "readiness_attempts": 2,
+        }
+
+    monkeypatch.setattr(adapter, "_wait_for_reboot_identity", reboot_identity)
+    monkeypatch.setattr(adapter, "_wait_for_setup_control_readiness", control_readiness)
+
+    result = asyncio.run(adapter.reconnect(object()))
+
+    assert order == ["identity-transition", "control-readiness"]
+    assert result["reachable"] is True
+    assert result["listener_identity_verified"] is True
+    assert result["control_plane_ready"] is True
+    assert result["readiness_attempts"] == 2

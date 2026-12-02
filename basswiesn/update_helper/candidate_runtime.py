@@ -25,6 +25,8 @@ LABEL = "io.basswiesn.update.request"
 ROLE = "io.basswiesn.update.role"
 MAX_OUTPUT = 2 * 1024 * 1024
 MAX_ENV = 128 * 1024
+# The helper creates containers directly; Compose's limits do not apply.
+CONTAINER_LOG_ARGS = ("--log-driver", "json-file", "--log-opt", "max-size=10m", "--log-opt", "max-file=3")
 
 # Constant code, executed as the image's unprivileged user INSIDE the isolated
 # container. It never prints private data, schema SQL, exceptions or headers.
@@ -314,7 +316,7 @@ class CandidateRuntime:
                        final_owners={self.owner_uid}, private=True) as job:
             _write_new(job, "candidate.env", env, self.owner_uid)
             env_path = self.root + "/" + request_id + "/candidate.env"
-            args = ["create", "--name", "basswiesn-update-check-" + request_id,
+            args = ["create", *CONTAINER_LOG_ARGS, "--name", "basswiesn-update-check-" + request_id,
                 "--label", LABEL + "=" + request_id, "--label", ROLE + "=validation",
                 "--network", "none", "--read-only", "--cap-drop", "ALL", "--user", "10001:10001",
                 "--security-opt", "no-new-privileges:true", "--pids-limit", "128", "--memory", "512m",

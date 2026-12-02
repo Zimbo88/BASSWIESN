@@ -1,11 +1,11 @@
-# BASSWIESN 5.0.0 Release Checklist
+# BASSWIESN Release Checklist
 
 Do not push, tag or create a GitHub release while a critical gate is failed or
 unverified. Unverified feature-specific hardware
 checks require explicit project-owner acceptance and a public limitation; never
 mark them passed. A green unit suite alone is not hardware validation.
 
-For 5.0.0, installed-display observations and two-radio reboot observations are separate from
+Installed-display observations and two-radio reboot observations are separate from
 software tests. Native firmware can change boot/group volume; capture and report
 that result. Reconnect and restart schedules remain off by default. No blanket
 long-run stability or universal display-layout claim is permitted. Privacy,
@@ -26,7 +26,7 @@ Engineering gates (in addition to the existing software/hardware checklist):
 - [ ] GitHub workflow execution is verified separately; a locally created workflow file is not a CI PASS.
 
 - [ ] `git status` contains only reviewed release changes.
-- [ ] Backend, Web UI, package and documentation report `5.0.0`.
+- [ ] Backend, Web UI, package and documentation report the same release version.
 - [ ] Candidate status remains explicit until release approval; a numeric version is not proof of publication.
 - [ ] Keep the owner's confirmed existing MIT license unchanged; review notices and dependency obligations before publication.
 - [ ] `git diff --check` passes.
@@ -173,7 +173,7 @@ any selected software test from a successful run.
 
 Expected public assets:
 
-- `dist/basswiesn-docker-release-5.0.0.tar.gz`
+- `dist/basswiesn-docker-release-5.0.1.tar.gz`
 - `dist/SHA256SUMS`
 
 - [ ] Archive ownership, order and timestamps are reproducible.
@@ -192,30 +192,24 @@ Extract the archive into an empty temporary directory and act as a new user:
 - [ ] Compose configuration validates.
 - [ ] Container runs non-root and becomes healthy.
 - [ ] Database and migrations initialize from empty state.
-- [ ] Web UI reports version `5.0.0` with the correct candidate/stable status.
+- [ ] Web UI reports the package version with the correct candidate/stable status.
 - [ ] Setup entry is visible on desktop and mobile.
 - [ ] Page load performs no discovery or radio probe.
 - [ ] Discovery starts only after visible user action.
 
 ## 9. Public repository gate
 
-The owner requests a new one-root-commit public repository for 5.0.0. This is
-a **final publication operation**, not part of local preparation. Until every
-critical gate passes, the license decision is recorded and final publication
-is approved, leave GitHub and existing local history unchanged. Never use a
-force push to simulate this operation.
+Publish updates on top of the current public history. Until critical gates
+pass and publication is approved, leave the public release and tags unchanged.
+Do not delete the repository, move an existing version tag or force-push.
 
 - [ ] Resolve and verify exactly `Zimbo88/BASSWIESN`; no other repository is in scope.
-- [ ] Preserve a complete mirror and all-ref bundle; `git fsck --full`, bundle verification and SHA256 checks pass.
-- [ ] Export repository settings, topics, Pages, issues/PRs, discussions and releases with every asset; preserve any wiki. Unavailable/incomplete exports block deletion.
-- [ ] Preserve the existing local worktree, uncommitted work and private evidence separately; a remote mirror does not contain them.
+- [ ] Keep local research, hardware evidence and working changes separate from the public candidate.
 - [ ] Final assets and checksums are stored separately.
 - [ ] A publishable-source staging tree contains no private/internal artifacts.
-- [ ] Review license, notices, publishable tree and final gate evidence before authorizing the destructive step. Backups remain local permanently.
-- [ ] Create and verify one root commit in a separate staging repository, never by resetting the working repository.
-- [ ] Only at approved publication: delete/recreate the exact repository, upload only the reviewed new history, and verify one reachable commit. Record deletion/recreation receipts privately.
-- [ ] Tag `v5.0.0` points to that commit; no old public tags/releases were copied.
-- [ ] Restore intended repository settings and validate hosted workflows and fresh clone before calling publication complete.
+- [ ] Review license, notices, public tree and final gate evidence before pushing.
+- [ ] Push without rewriting history. The new version tag points to the exact reviewed commit.
+- [ ] Validate hosted workflows and a fresh clone before calling publication complete.
 - [ ] English release notes use no unsupported claim.
 
 ## 10. Validation from GitHub

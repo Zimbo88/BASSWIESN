@@ -21,6 +21,14 @@ output limits. Files, processes or log lines beyond those limits can be omitted:
 this is a bounded recorder, not a promise to capture every event. It does not read
 databases, credential files, packet contents, audio or crash/core files.
 
+For memory, read `host.memory_status` together with `host.pressure.memory`
+and the container's OOM/restart flags. The status uses Linux `MemAvailable`,
+which accounts for reclaimable cache. If that measurement is missing, status
+is `unknown`; low `MemFree` alone does not establish pressure. An old separate
+host service writing `low_memory free_mb=…` is not updated by a container
+rebuild. Identify its unit and compare the same-time samples before changing
+or retiring it. The observer installer updates only its own service.
+
 ## Installation
 
 Run on the Docker host, from the unpacked release directory. The data directory

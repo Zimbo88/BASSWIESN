@@ -79,15 +79,43 @@ def _xml_first(root: Any, *names: str) -> str:
     return ""
 
 
-def _airplay_source_visible(root: Any) -> bool:
+def _airplay_source_observation(root: Any) -> dict[str, Any]:
+    statuses: set[str] = set()
+    registered = False
     for element in root.iter():
         attributes = {str(key).lower(): str(value).strip().upper() for key, value in element.attrib.items()}
-        if any(attributes.get(key) == "AIRPLAY" for key in ("source", "type", "sourcekey")):
-            return True
-        if _xml_local_name(element) in {"source", "sourcekey", "sourcetype"}:
-            if str(element.text or "").strip().upper() == "AIRPLAY":
-                return True
-    return False
+        is_airplay = any(
+            attributes.get(key) == "AIRPLAY"
+            for key in ("source", "type", "sourcekey")
+        )
+        if not is_airplay and _xml_local_name(element) in {
+            "source",
+            "sourcekey",
+            "sourcetype",
+        }:
+            is_airplay = str(element.text or "").strip().upper() == "AIRPLAY"
+        if not is_airplay:
+            continue
+        registered = True
+        status = attributes.get("status", "")
+        if not status:
+            for child in element:
+                if _xml_local_name(child) == "status":
+                    status = str(child.text or "").strip().upper()
+                    break
+        if status:
+            statuses.add(status)
+    ordered_statuses = sorted(statuses)
+    return {
+        "registered": registered,
+        "visible": registered,
+        "status": ordered_statuses[0] if len(ordered_statuses) == 1 else None,
+        "statuses": ordered_statuses,
+    }
+
+
+def _airplay_source_visible(root: Any) -> bool:
+    return bool(_airplay_source_observation(root)["visible"])
 
 
 def _artwork_station(db: Session, station_id: str | None) -> Station | None:
@@ -976,11 +1004,20 @@ async def probe_airplay_readiness(
         {"endpoint": "/info", "status": "READ", "identity_match": True}
     ]
     source_visible: bool | None = None
+    source_observation: dict[str, Any] | None = None
     try:
         sources_root = ET.fromstring(await client.get_xml("/sources"))
-        source_visible = _airplay_source_visible(sources_root)
+        source_observation = _airplay_source_observation(sources_root)
+        source_visible = bool(source_observation["visible"])
         endpoint_results.append(
-            {"endpoint": "/sources", "status": "READ", "airplay_visible": source_visible}
+            {
+                "endpoint": "/sources",
+                "status": "READ",
+                "airplay_registered": source_observation["registered"],
+                "airplay_visible": source_visible,
+                "airplay_source_status": source_observation["status"],
+                "airplay_source_statuses": source_observation["statuses"],
+            }
         )
     except Exception as exc:
         endpoint_results.append(
@@ -1017,23 +1054,6 @@ async def probe_airplay_readiness(
             "error_class": exc.__class__.__name__,
         }
 
-    # The Phase-13 chain places Product/Auth and STS registration before
-    # internal AIRPLAY source registration. A visible source on an allowed
-    # SM2 profile therefore provides strong downstream evidence for both
-    # preceding gates, but remains explicitly labelled as inference.
-    preliminary = assess_airplay_readiness(
-        firmware_version=firmware or None,
-        product_id=product_id or None,
-        variant=variant or None,
-        platform=platform or None,
-        source_visible=source_visible,
-    )
-    downstream_source_inference = bool(
-        source_visible is True
-        and preliminary.product_allowed is True
-        and str(preliminary.platform or "").upper() == "SM2"
-    )
-
     evidence = (
         {
             "source": "explicit_selected_device_read_only_probe",
@@ -1051,9 +1071,12 @@ async def probe_airplay_readiness(
             "profile_key": profile_match.profile.key if profile_match.profile is not None else None,
         },
         {
-            "source": "downstream_airplay_source_gate",
-            "auth_hardware_and_sts_inferred": downstream_source_inference,
-            "evidence_level": "STRONG_INFERENCE" if downstream_source_inference else "UNKNOWN",
+            "source": "airplay_source_registration",
+            "registered": source_observation["registered"] if source_observation else None,
+            "visible": source_visible,
+            "status": source_observation["status"] if source_observation else None,
+            "statuses": source_observation["statuses"] if source_observation else [],
+            "evidence_level": "RUNTIME_OBSERVATION" if source_observation else "UNKNOWN",
         },
         {"source": "targeted_mdns", **mdns_result},
         *endpoint_results,
@@ -1063,8 +1086,6 @@ async def probe_airplay_readiness(
         product_id=product_id or None,
         variant=variant or None,
         platform=platform or None,
-        auth_hardware_detected=True if downstream_source_inference else None,
-        sts_registered=True if downstream_source_inference else None,
         source_visible=source_visible,
         mdns_visible=mdns_result.get("mdns_visible"),
         evidence=evidence,
@@ -1086,7 +1107,10 @@ async def probe_airplay_readiness(
         code="AIRPLAY_READONLY_PROBE_COMPLETED",
         message="Gezielte Read-only-AirPlay-Prüfung abgeschlossen.",
         evidence={
+            "source_registered": source_observation["registered"] if source_observation else None,
             "source_visible": source_visible,
+            "source_status": source_observation["status"] if source_observation else None,
+            "source_statuses": source_observation["statuses"] if source_observation else [],
             "mdns_visible": mdns_result.get("mdns_visible"),
             "runtime_ttl_seconds": runtime_ttl,
             "product_id_provenance": product_provenance,

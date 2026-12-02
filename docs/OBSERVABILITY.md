@@ -69,6 +69,29 @@ database readiness, radio reachability or audible output.
 The authentication/listener boundary still applies. Correlation headers do not
 grant access or broaden a scoped token's permissions.
 
+## Reading a long live-radio session
+
+Distinguish **last successful report** from **last logged heartbeat**. A
+healthy radio may send a TIMED report every six seconds. The current reporting
+state still tracks each receipt, while unchanged success is sampled in
+15-minute windows. Starts, stops and non-routine outcomes are kept. Do not
+use the number of diagnostic rows to compute packet loss or playback duration.
+When a retention batch fills, the scheduler can run the next bounded batch
+after a minute rather than waiting a day. This is not a database reset.
+
+For metadata, the last observation and the time it became stale are different
+clocks on the timeline. With default settings the poll is due after five minutes
+and freshness has one further minute of grace. A refresh supersedes its own
+old stale callback, even if the title did not change. A genuinely late or
+missing refresh can still mark metadata stale without implying lost audio.
+
+The packaged server suppresses Uvicorn's raw request log and does not enable
+HTTPX request-level debugging. Known cloud callbacks use registered paths
+rather than account or device values in log paths. Normal Docker logs are
+rotated (10 MB per file, up to three files per container). This applies to
+newly created containers, not retrospectively to older logs, reverse proxies,
+private database backups or other host services. Keep those private.
+
 ## Redacted exports are not anonymous exports
 
 Support ZIPs include deterministic payload ordering, a redacted manifest and

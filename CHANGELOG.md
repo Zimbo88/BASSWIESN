@@ -1,5 +1,40 @@
 # Changelog
 
+## 5.0.1
+
+### Playback and setup
+
+- Wait for a radio's actual source and control responses, including after a
+  setup reboot. Slow transitions get a bounded readback window. An uncertain
+  selection is not sent again blindly.
+- Improve opt-in live-radio recovery. Releasing a preset button no longer
+  looks like a second selection, and a delayed stop for a prior session no
+  longer clears the replacement session for the same station. Recovery does
+  not change volume or run on a fixed six-hour schedule.
+- Back off repeated checks of an offline radio. Restore the normal cadence
+  when its availability is confirmed.
+
+### Diagnostics and resource use
+
+- Separate playback, clock, provider and reporting evidence in diagnostics.
+  Leave source availability unknown when the radio has not confirmed it.
+  Reporting traffic no longer counts as proof that the radio is reachable
+  for direct control.
+- Give metadata checks time to complete before marking a title stale. Sample
+  repetitive successful reporting events without discarding starts, stops,
+  failures or recoveries. Remove expired history in bounded batches.
+- Use available memory for the host observer's RAM warning. Limit container
+  log growth and use route patterns in place of raw request URLs.
+
+### Experimental features
+
+- AirPlay 2, DLNA audio and automatic update installation remain in LAB.
+  A successful AirPlay connection or stream request does not establish
+  audible playback. The timed receiver experiment did not pass hardware
+  acceptance and is not included in the default deployment.
+
+See the [5.0.1 release notes](docs/releases/5.0.1/RELEASE_NOTES_5.0.1.md).
+
 ## 5.0.0
 
 ### Final security review

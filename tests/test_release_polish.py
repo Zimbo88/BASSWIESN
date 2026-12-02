@@ -178,11 +178,13 @@ def test_telemetry_analysis_exports_and_recommendations_are_available():
 
     assert summary.status_code == 200
     assert summary.json()["cloud_requests"]["unknown_requests"] == 1
+    assert summary.json()["cloud_requests"]["count_basis"] == "retained_request_log"
     assert summary.json()["error_groups"]["volume_safety_failed"] >= 1
     assert json_export.status_code == 200
     assert "secret" not in json_export.text
     assert csv_export.status_code == 200
     assert "top_path" in csv_export.text
+    assert "cloud_requests,count_basis,retained_request_log" in csv_export.text
     assert report.status_code == 200
     assert "Telemetry Report" in report.text
     assert gaps.status_code == 200

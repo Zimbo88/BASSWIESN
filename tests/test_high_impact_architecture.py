@@ -315,6 +315,32 @@ def test_provider_status_aggregates_registry_sources_and_availability(monkeypatc
     assert local["ready"] is True
 
 
+def test_provider_status_does_not_invent_readiness_when_wire_status_is_missing(monkeypatch):
+    class UnknownStatusClient(FakeRadioClient):
+        async def get_xml(self, path: str) -> str:
+            if path == "/sources":
+                return '<sources><source source="LOCAL_INTERNET_RADIO"/></sources>'
+            if path == "/serviceAvailability":
+                return '<serviceAvailability><service service="LOCAL_INTERNET_RADIO"/></serviceAvailability>'
+            return await super().get_xml(path)
+
+    monkeypatch.setattr(device_state, "SoundTouchClient", UnknownStatusClient)
+    db = app_db.SessionLocal()
+    db.add(Device(device_id="PROVIDERS-UNKNOWN", ip_address="192.0.2.61", name="Radio"))
+    db.commit()
+    db.close()
+
+    with TestClient(create_web_app()) as client:
+        response = client.get("/api/devices/PROVIDERS-UNKNOWN/provider-status")
+
+    assert response.status_code == 200
+    local = next(item for item in response.json()["providers"] if item["name"] == "LOCAL_INTERNET_RADIO")
+    assert local["registered"] is True
+    assert local["available"] is False
+    assert local["ready"] is False
+    assert local["availability"] == "UNKNOWN"
+
+
 def test_preset_checker_returns_both_sides_and_changed_fields(monkeypatch):
     class Client:
         def __init__(self, _ip): pass

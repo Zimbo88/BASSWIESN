@@ -15,7 +15,19 @@ from basswiesn.app.core.setup_mode import is_yes_confirmation
 from basswiesn.app.core.masterlog import write_masterlog
 from basswiesn.app.models import ConfigBackup, Device, TelemetryEvent, utc_now
 from basswiesn.app.routers.shared import device_or_404, summarize_payload
-from basswiesn.app.services.catalogs import RADIO_LOG_CLI17000_COMMANDS, RADIO_LOG_GUARDED_HTTP_ENDPOINTS, RADIO_LOG_HTTP_ENDPOINTS, RADIO_LOG_SSH_PLAN
+from basswiesn.app.services.catalogs import (
+    RADIO_LOG_CLI17000_COMMANDS,
+    RADIO_LOG_GUARDED_HTTP_ENDPOINTS,
+    RADIO_LOG_HTTP_ENDPOINTS,
+    RADIO_LOG_SSH_CLASSIFICATION_COMMANDS,
+    RADIO_LOG_SSH_PLAN,
+)
+from basswiesn.app.services.native_log_analysis import (
+    NativeLogLimitError,
+    analyze_native_log_lines,
+    compact_native_log_summary,
+    native_log_analysis_has_evidence,
+)
 from basswiesn.app.services.network_security import validate_outbound_host
 from basswiesn.app.services.protected_devices import is_protected_ip, reject_protected_write_ip
 from basswiesn.app.services.protected_devices import require_unprotected_device
@@ -190,8 +202,11 @@ async def run_ssh_readonly_command(ip_address: str, username: str, command: str,
 
 
 async def capture_ssh_readonly_logs(device: Device, db: Session, reason: str = "manual", username: str = "root") -> dict:
+    # A configured device ID stays protected even after a DHCP address change.
+    require_unprotected_device(device, action="radio_log_ssh_capture", requester="telemetry")
     captured: list[dict] = []
     failed: list[dict] = []
+    classification_lines: list[str] = []
     for command in RADIO_LOG_SSH_PLAN:
         try:
             result = await run_ssh_readonly_command(device.ip_address, username, command)
@@ -211,14 +226,52 @@ async def capture_ssh_readonly_logs(device: Device, db: Session, reason: str = "
         item = {"command": command, "returncode": result["returncode"], "stdout_bytes": len(result.get("stdout", "")), "stderr_bytes": len(result.get("stderr", ""))}
         if result["returncode"] == 0:
             captured.append(item)
+            if command in RADIO_LOG_SSH_CLASSIFICATION_COMMANDS:
+                classification_lines.extend(str(result.get("stdout") or "").splitlines())
         else:
             failed.append({**item, "stderr": result.get("stderr", "")[:500]})
-    device.last_seen = utc_now()
-    return {"reason": reason, "username": username, "captured": captured, "failed": failed}
+    native_analysis: dict = {}
+    if classification_lines:
+        try:
+            # Every classifier input command is independently bounded by both
+            # ``tail -N`` and ``tail -c 524288``.  Their combined worst case is
+            # larger than the old 2,000-line router override but remains well
+            # inside the classifier's 20,000-line / 8-MiB fail-closed defaults.
+            # Use that single authoritative limit instead of silently dropping
+            # a valid, noisy capture at an inconsistent lower boundary.
+            native_analysis = analyze_native_log_lines(classification_lines)
+        except NativeLogLimitError:
+            native_analysis = {
+                "schema": "basswiesn-native-log-analysis-v1",
+                "status": "LIMIT_EXCEEDED",
+                "raw_evidence_included": False,
+                "automatic_action": "NONE",
+            }
+        if native_log_analysis_has_evidence(native_analysis):
+            db.add(
+                TelemetryEvent(
+                    device_id=device.device_id,
+                    event_type=f"radio_log_analysis:{reason}",
+                    endpoint="ssh-readonly/native-log-analysis",
+                    payload=json.dumps(native_analysis, ensure_ascii=False, sort_keys=True),
+                    parsed_summary=compact_native_log_summary(native_analysis),
+                )
+            )
+    # Failed or blocked SSH attempts are not evidence that the radio was seen.
+    if captured:
+        device.last_seen = utc_now()
+    return {
+        "reason": reason,
+        "username": username,
+        "captured": captured,
+        "failed": failed,
+        "native_log_analysis": native_analysis,
+    }
 
 
 async def capture_radio_logs_for_device(device: Device, db: Session, reason: str = "manual", include_cli: bool = True) -> dict:
-    client = SoundTouchClient(device.ip_address)
+    require_unprotected_device(device, action="radio_log_capture", requester="telemetry")
+    client = SoundTouchClient(device.ip_address, device_id=device.device_id)
     captured: list[dict] = []
     failed: list[dict] = []
     for endpoint in RADIO_LOG_HTTP_ENDPOINTS:
@@ -257,7 +310,8 @@ async def capture_radio_logs_for_device(device: Device, db: Session, reason: str
             db.add(event)
             db.add(ConfigBackup(device_id=device.device_id, path=f"radio-log/{reason}/cli17000.txt", content=cli_output))
             captured.append({"source": "cli17000", "endpoint": "commands", "bytes": len(cli_output), "commands": RADIO_LOG_CLI17000_COMMANDS})
-    device.last_seen = utc_now()
+    if captured:
+        device.last_seen = utc_now()
     return {"reason": reason, "captured": captured, "failed": failed, "ssh_readonly_plan": RADIO_LOG_SSH_PLAN}
 
 
@@ -291,13 +345,23 @@ def telemetry_summary(db: Session = Depends(get_db)) -> dict:
 
 @router.post("/telemetry")
 async def ingest_telemetry(payload: dict, db: Session = Depends(get_db)) -> dict:
+    event_type = str(payload.get("event_type", "manual"))
+    endpoint = str(payload.get("endpoint", ""))
+    # These rows are server-owned evidence produced only after bounded native
+    # log classification.  Letting the generic/manual ingest route mint the
+    # same namespace would allow an arbitrary payload to fabricate diagnostic
+    # status even though aggregate_native_log_analyses canonicalizes metadata.
+    if event_type.startswith("radio_log_analysis:") or endpoint == (
+        "ssh-readonly/native-log-analysis"
+    ):
+        raise HTTPException(status_code=400, detail="reserved telemetry namespace")
     raw = payload.get("payload", "")
     if not isinstance(raw, str):
         raw = str(raw)
     row = TelemetryEvent(
         device_id=payload.get("device_id", ""),
-        event_type=payload.get("event_type", "manual"),
-        endpoint=payload.get("endpoint", ""),
+        event_type=event_type,
+        endpoint=endpoint,
         payload=raw,
         parsed_summary=payload.get("parsed_summary") or summarize_payload(raw),
     )
@@ -380,6 +444,10 @@ async def capture_radio_logs_batch(payload: dict, db: Session = Depends(get_db))
         provided = [str(item).strip() for item in (payload.get("ssh_confirmations") or [])]
         if len(provided) != len(devices) or not all(is_yes_confirmation(item) for item in provided):
             raise HTTPException(status_code=409, detail={"error": "ssh read confirmations required", "expected": ["YES"] * len(devices)})
+    # Reject a protected selection before opening even the first transport in
+    # the batch; otherwise a failed request could already have captured others.
+    for device in devices:
+        require_unprotected_device(device, action="radio_log_batch_capture", requester="telemetry")
     results = []
     for device in devices:
         http_result = await capture_radio_logs_for_device(device, db, reason=reason, include_cli=include_cli)

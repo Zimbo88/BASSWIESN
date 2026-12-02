@@ -256,6 +256,29 @@ their older record format has no terminal reconciliation ledger. Repeated
 failures can therefore increase disk use; retention must not destroy recovery
 evidence to hide that problem. No hardware approval follows from these tests.
 
+### Live-radio session boundary
+
+A preset press can open its new station contract before the corresponding key
+release. The release completes the gesture; it does not mean “stop the newly
+selected station.” Likewise, selecting the *same* station can produce a fresh
+contract, the old session's `STOP / USER_STOP`, then the new `START`. The station
+identifier alone cannot distinguish those sessions. An ambiguous or stale
+sequence is not permission to select again. Explicit user controls take
+precedence; the generic keepalive remains read-only.
+
+On 2026-11-26 one SoundTouch 30 (mojo/SCM, build 27.0.6.46330.5043500) running
+Bayern 3 reported `STOP / FINISH` after 21,604 seconds. With recovery enabled,
+one guarded selection restored playback: the new position advanced from zero
+to 60 seconds, the listener heard music again, and volume, mute, presets and
+zone were unchanged. The interruption lasted about 8–10 seconds. This trial
+tested the ordering fix, not every subsequent software change. It does not
+establish which upstream peer ended the transfer, a universal firmware timer,
+or equivalent behavior on another station or platform.
+
+The preference API can return this historical `profile_evidence` for matching
+cached hardware. It returns `null` without a match. It is not a new probe or
+write permission; `hardware_validation` for the particular unit remains open.
+
 ## Manual maintenance recovery
 
 The older manual LAB maintenance route now uses the same per-device ownership,

@@ -44,6 +44,22 @@ class KeyActionError(Exception):
         super().__init__(str(detail["code"]))
 
 
+# Source deactivation and activation each have an independently observed
+# five-second firmware acknowledgement timer.  A preset key may therefore
+# expose transitional INVALID_SOURCE for almost ten seconds without having
+# failed.  These windows extend readback only; the key pair and optional
+# /select fallback remain single-shot.
+SOURCE_ACK_CONFIRMATION_SECONDS = 12.0
+SOURCE_DEPARTURE_INTERVAL_SECONDS = 0.15
+SOURCE_DEPARTURE_ATTEMPTS = int(
+    SOURCE_ACK_CONFIRMATION_SECONDS / SOURCE_DEPARTURE_INTERVAL_SECONDS
+)
+SOURCE_RESULT_INTERVAL_SECONDS = 0.3
+SOURCE_RESULT_ATTEMPTS = int(
+    SOURCE_ACK_CONFIRMATION_SECONDS / SOURCE_RESULT_INTERVAL_SECONDS
+)
+
+
 def stopped(value: Selection) -> bool:
     return value.source == "STANDBY" or value.play_status in {"STOP_STATE", "PAUSE_STATE"}
 
@@ -380,10 +396,10 @@ async def execute_key(
                 # firmware can restore a louder source volume on activation.
                 # Await departure only, NOT successful resolution/PLAY_STATE;
                 # the latter depends on the provider response we withhold.
-                for _ in range(20):
+                for _ in range(SOURCE_DEPARTURE_ATTEMPTS):
                     if current[identity].selection.source != "STANDBY":
                         break
-                    await asyncio.sleep(0.15)
+                    await asyncio.sleep(SOURCE_DEPARTURE_INTERVAL_SECONDS)
                     current = await snapshot(wait_for_state=True)
                     stable(current)
                 if current[identity].selection.source == "STANDBY":
@@ -400,12 +416,12 @@ async def execute_key(
                     verify_playback_safety_gate(db, identity, volume=current[identity].volume[0], muted=current[identity].volume[1])
             elif safe_volume is not None and key == "POWER" and start.selection.source == "STANDBY":
                 await volume_once()
-            for attempt in range(20):
+            for attempt in range(SOURCE_RESULT_ATTEMPTS):
                 actual = current[identity]
                 if matched(key, start, actual, desired):
                     break
-                if attempt < 19:
-                    await asyncio.sleep(0.3)
+                if attempt + 1 < SOURCE_RESULT_ATTEMPTS:
+                    await asyncio.sleep(SOURCE_RESULT_INTERVAL_SECONDS)
                     current = await snapshot(wait_for_state=True)
                     stable(current)
             # A fallback requires a definite failure for this exact requested

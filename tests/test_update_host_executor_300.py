@@ -64,6 +64,8 @@ class DockerFixture:
                 raise runtime.CandidateRejected("COMMAND_FAILED")
             return json.dumps([item]).encode()
         if action == "create":
+            assert args[args.index("--log-driver")+1] == "json-file"
+            assert {args[i+1] for i,arg in enumerate(args) if arg == "--log-opt"} == {"max-size=10m", "max-file=3"}
             role = "restored" if args[args.index("--name")+1].startswith("basswiesn-update-restored-") else "live"
             if self.failure == "create-before" and role == "live":
                 raise runtime.CandidateRejected("COMMAND_FAILED")

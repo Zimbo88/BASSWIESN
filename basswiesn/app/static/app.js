@@ -1373,7 +1373,7 @@ function renderTelemetry() {
       const recs = (analysis.recommendations || []).map((item) => `<div class="event-row status-warning"><span>Empfehlung</span><strong>${escapeHtml(item)}</strong></div>`).join("");
       const volumes = (analysis.volume_safety || []).map((item) => `<div class="event-row ${item.violations ? "status-warning" : "status-ready"}"><span>${escapeHtml(item.device_id)}</span><strong>max ${escapeHtml(text(item.max_volume, "unknown"))}</strong><small>${escapeHtml(item.recommendation)}</small></div>`).join("");
       const protection = (analysis.playback_protection || []).map((item) => `<div class="event-row ${["invalid_source_diagnosis_required", "restriction_expired_observed", "readback_warning"].includes(item.playback_observation_status) ? "status-warning" : item.playback_observation_status === "playing_observed" ? "status-ready" : ""}"><span>${escapeHtml(item.device_id)} · ${item.currently_playing ? "spielt" : "nicht spielend"}</span><strong>${escapeHtml(text(item.playback_observation_status, "unknown"))}</strong><small>letzte Wiedergabe ${escapeHtml(text(item.last_seen_playback, "unbekannt"))} · längste Wiedergabe ${escapeHtml(formatDuration(item.longest_playback_seconds || 0))} · letzter Readback ${escapeHtml(text(item.last_keepalive, "unbekannt"))}<br>${escapeHtml(item.recommendation || "")}</small></div>`).join("");
-      analysisBox.innerHTML = `<div class="event-row"><span>Cloud Requests</span><strong>${escapeHtml(text(cloud.total, 0))} total · ${escapeHtml(text(cloud.unknown_requests, 0))} unknown · ${escapeHtml(text(cloud.error_requests, 0))} Fehler</strong><small>Top Pfade: ${escapeHtml((cloud.top_paths || []).slice(0, 5).map((item) => `${item[0]} (${item[1]})`).join(", ") || "-")}</small></div><div class="event-row ${heartbeat.six_hour_gap_candidate ? "status-warning" : ""}"><span>6h Analyse</span><strong>Längste Lücke: ${escapeHtml(formatDuration(heartbeat.longest_gap_seconds || 0))}</strong><small>Letzte erfolgreiche Antwort: ${escapeHtml(text(heartbeat.last_successful_response, "unbekannt"))} · power_on ${escapeHtml(text(heartbeat.power_on_events, 0))} · account full ${escapeHtml(text(heartbeat.account_sync_events, 0))} · provider_settings ${escapeHtml(text(heartbeat.provider_settings_requests, 0))}</small></div><div class="event-row"><span>6h Protection</span><strong>${(analysis.playback_protection || []).length} Radios</strong></div>${protection}${errors}${recs}<div class="event-row"><span>Volume Safety</span><strong>${(analysis.volume_safety || []).length} Radios</strong></div>${volumes}`;
+      analysisBox.innerHTML = `<div class="event-row"><span>HTTP-Log</span><strong>${escapeHtml(text(cloud.total, 0))} · ${escapeHtml(text(cloud.unknown_requests, 0))} unknown · ${escapeHtml(text(cloud.error_requests, 0))} Fehler</strong><small>Top Pfade: ${escapeHtml((cloud.top_paths || []).slice(0, 5).map((item) => `${item[0]} (${item[1]})`).join(", ") || "-")}</small></div><div class="event-row ${heartbeat.six_hour_gap_candidate ? "status-warning" : ""}"><span>6h Analyse</span><strong>Längste Lücke im Log: ${escapeHtml(formatDuration(heartbeat.longest_gap_seconds || 0))}</strong><small>Letzte protokollierte erfolgreiche Antwort: ${escapeHtml(text(heartbeat.last_successful_response, "unbekannt"))} · power_on ${escapeHtml(text(heartbeat.power_on_events, 0))} · account full ${escapeHtml(text(heartbeat.account_sync_events, 0))} · provider_settings ${escapeHtml(text(heartbeat.provider_settings_requests, 0))}</small></div><div class="event-row"><span>6h Protection</span><strong>${(analysis.playback_protection || []).length} Radios</strong></div>${protection}${errors}${recs}<div class="event-row"><span>Volume Safety</span><strong>${(analysis.volume_safety || []).length} Radios</strong></div>${volumes}`;
     }
   }
   const gapsBox = document.getElementById("emulation-gaps");
@@ -2193,17 +2193,27 @@ function renderSetupRebuildTargets() {
   if (!select) return;
   const previous = select.value;
   if (!state.setupRebuildTargets.length) {
-    select.innerHTML = `<option value="">Keine geeignete LAN-Adresse erkannt</option>`;
+    select.innerHTML = `<option value="">${escapeHtml(uiCopy("Keine geeignete LAN-Adresse erkannt", "No suitable LAN address detected"))}</option>`;
     select.disabled = true;
-    if (help) help.textContent = "Verbinde BASSWIESN mit demselben LAN wie das Radio und aktualisiere die Auswahl.";
+    if (help) help.textContent = uiCopy(
+      "Verbinde BASSWIESN mit demselben LAN wie das Radio und aktualisiere die Auswahl.",
+      "Connect BASSWIESN to the same LAN as the radio, then refresh the address list.",
+    );
     return;
   }
   select.disabled = false;
-  select.innerHTML = state.setupRebuildTargets.map((item) => `<option value="${escapeHtml(item.host)}">${escapeHtml(item.host)} · ${escapeHtml(item.interface)}${item.configured ? " · konfiguriert" : ""}</option>`).join("");
+  const configuredLabel = escapeHtml(uiCopy("konfiguriert", "configured"));
+  select.innerHTML = state.setupRebuildTargets.map((item) => `<option value="${escapeHtml(item.host)}">${escapeHtml(item.host)} · ${escapeHtml(item.interface)}${item.configured ? ` · ${configuredLabel}` : ""}</option>`).join("");
   if (state.setupRebuildTargets.some((item) => item.host === previous)) select.value = previous;
   if (help) help.textContent = state.setupRebuildTargets.length > 1
-    ? "Mehrere LAN-Adressen sind erreichbar. Wähle das Netz, in dem sich das Radio befindet."
-    : "Diese LAN-Adresse wird dem Radio als BASSWIESN-Serverziel angezeigt.";
+    ? uiCopy(
+      "Mehrere LAN-Adressen sind erreichbar. Wähle das Netz, in dem sich das Radio befindet.",
+      "Multiple LAN addresses are available. Choose the network your radio is connected to.",
+    )
+    : uiCopy(
+      "Diese LAN-Adresse wird dem Radio als BASSWIESN-Serverziel angezeigt.",
+      "This LAN address is shown to the radio as its BASSWIESN server target.",
+    );
 }
 
 async function refreshSetupRebuildDevices() {

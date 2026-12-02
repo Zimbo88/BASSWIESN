@@ -1,8 +1,10 @@
+import asyncio
 import xml.etree.ElementTree as ET
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
+from fastapi import HTTPException, Request
 from fastapi.testclient import TestClient
 
 from station_playback_fixtures import complete_station_client
@@ -10,7 +12,7 @@ from key_action_fixtures import establish_key_identity
 from basswiesn.app import db as app_db
 from basswiesn.app.main import create_cloud_app, create_web_app
 from basswiesn.app.models import Device, Preset, RuntimeState, Setting, Station
-from basswiesn.app.routers import stations_presets
+from basswiesn.app.routers import cloud, stations_presets
 from basswiesn.app.routers.stations_presets import _stream_source_from_sources_xml, import_presets_from_radio_backup
 from basswiesn.app.services.orion import ORION_STATION_PATH, StationDescriptor, decode_orion_data, encode_orion_data
 from basswiesn.app.services.provider_registry import RECOMMENDED_SOURCE_TYPES, persistence_sources_xml
@@ -76,6 +78,9 @@ def test_device_presets_cloud_route_sends_logo_only_when_enabled():
     db.add_all([
         Device(device_id="RADIO_LOGO", ip_address="127.0.0.1"),
         station,
+        # A network-isolated test runner cannot infer a LAN address. Keep
+        # the test focused on the logo contract using a configured fixture.
+        Setting(key="lan_host", value="192.0.2.42"),
         Setting(key="station_art_mode:RADIO_LOGO", value="station_logo"),
     ])
     db.flush()
@@ -336,20 +341,78 @@ def test_account_full_is_account_specific_and_contains_presets_for_reboot_sync()
     assert _orion_payload(preset.findtext("location"))["name"] == "Boot Radio"
 
 
-def test_device_recent_routes_acknowledge_playback_without_404():
-    with TestClient(create_cloud_app()) as client:
+@pytest.mark.parametrize("app_factory", [create_cloud_app, create_web_app])
+def test_device_recent_routes_use_confirmed_singular_created_contract(app_factory):
+    posted_document = (
+        "<recent><lastplayedat>2026-11-27T01:45:05+00:00</lastplayedat>"
+        "<sourceid>10003</sourceid><name>Test Radio</name>"
+        "<location>https://example.invalid/live</location>"
+        "<contentItemType>stationurl</contentItemType></recent>"
+    )
+    app = app_factory()
+    path = "/streaming/account/{account_id}/device/{device_id}/recent"
+    responses = app.openapi()["paths"][path]["post"]["responses"]
+    assert "201" in responses
+    assert "200" not in responses
+    with TestClient(app) as client:
         posted = client.post(
             "/streaming/account/123/device/RADIO1/recent",
-            content='<recent><name>Test Radio</name></recent>',
+            content=posted_document,
             headers={"Content-Type": "application/vnd.bose.streaming-v1.2+xml"},
         )
         fetched = client.get("/streaming/account/123/device/RADIO1/recents")
 
-    assert posted.status_code == 200
-    assert ET.fromstring(posted.text).tag == "recents"
+    assert posted.status_code == 201
+    posted_root = ET.fromstring(posted.text)
+    assert posted_root.tag == "recent"
+    assert posted_root.findtext("lastplayedat") == "2026-11-27T01:45:05+00:00"
+    assert posted_root.findtext("sourceid") == "10003"
+    assert posted_root.findtext("name") == "Test Radio"
+    assert posted_root.findtext("location") == "https://example.invalid/live"
+    assert posted_root.findtext("contentItemType") == "stationurl"
+    assert posted.headers["content-type"] == "application/vnd.bose.streaming-v1.2+xml"
+    assert posted.headers["cache-control"] == "no-store"
     assert fetched.status_code == 200
     assert ET.fromstring(fetched.text).tag == "recents"
     assert fetched.headers["etag"]
+
+
+def test_device_recent_rejects_wrong_root_malformed_and_oversized_xml():
+    with TestClient(create_cloud_app()) as client:
+        wrong_root = client.post(
+            "/streaming/account/123/device/RADIO1/recent",
+            content="<recents/>",
+        )
+        malformed = client.post(
+            "/streaming/account/123/device/RADIO1/recent",
+            content="<recent>",
+        )
+        with_dtd = client.post(
+            "/streaming/account/123/device/RADIO1/recent",
+            content="<!DOCTYPE recent><recent/>",
+        )
+        oversized = client.post(
+            "/streaming/account/123/device/RADIO1/recent",
+            content=b"<recent>" + b"x" * (64 * 1024) + b"</recent>",
+        )
+
+    assert wrong_root.status_code == 400
+    assert malformed.status_code == 400
+    assert with_dtd.status_code == 400
+    assert oversized.status_code == 413
+
+
+def test_device_recent_stops_reading_at_first_oversized_chunk():
+    chunks = iter([b"x" * (64 * 1024), b"y"])
+
+    async def receive():
+        return {"type": "http.request", "body": next(chunks), "more_body": True}
+
+    request = Request({"type": "http"}, receive)
+    with app_db.SessionLocal() as db, pytest.raises(HTTPException) as error:
+        asyncio.run(cloud.streaming_device_recent("123", "RADIO1", request, db))
+
+    assert error.value.status_code == 413
 
 
 def test_station_add_returns_station_and_keeps_dispatcher_url(monkeypatch):

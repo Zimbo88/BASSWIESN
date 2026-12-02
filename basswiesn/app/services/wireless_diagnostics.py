@@ -26,6 +26,30 @@ from basswiesn.app.services.protected_devices import require_unprotected_device
 from basswiesn.app.services.zone_changes import Zone
 
 
+_NETWORK_INTERFACE_TYPES = frozenset(
+    {"NO_INTERFACE", "WIFI_INTERFACE", "ETHERNET_INTERFACE"}
+)
+_NETWORK_STATES = frozenset(
+    {
+        "NETWORK_UNKNOWN",
+        "NETWORK_WIFI_CONNECTED",
+        "NETWORK_WIFI_CONNECTING",
+        "NETWORK_WIFI_DISCONNECTED",
+        "NETWORK_ENTERED_AP_MODE",
+        "NETWORK_EXITED_AP_MODE",
+        "NETWORK_WIFI_RADIO_OFF",
+        "NETWORK_ETHERNET_CONNECTED",
+        "NETWORK_ETHERNET_DISCONNECTED",
+    }
+)
+_NETWORK_SIGNALS = frozenset(
+    {"INVALID_SIGNAL", "POOR_SIGNAL", "MARGINAL_SIGNAL", "GOOD_SIGNAL", "EXCELLENT_SIGNAL"}
+)
+_NET_STATS_SIGNAL_LABELS = frozenset(
+    {"Invalid", "Poor", "Marginal", "Good", "Excellent"}
+)
+
+
 class WirelessDiagnosticError(Exception):
     def __init__(self, detail: dict[str, Any]) -> None:
         self.detail = detail
@@ -53,16 +77,90 @@ def network_observation(network: str, active: str, identity: str) -> dict[str, A
     if count and (not count.isascii() or not count.isdecimal() or len(count) > 5):
         raise ValueError("invalid profile count")
     public_network = ET.Element("networkInfo", {"wifiProfileCount": count} if count else {})
-    for interface in parsed.findall("interface"):
-        ET.SubElement(public_network, "interface", {
-            key: value for key, value in interface.attrib.items()
-            if key in {"type", "state", "ssid", "signal"}
-        })
+    interface_types: list[str] = []
+    # The protobuf contract and retained SoundTouch 20/30 responses wrap the
+    # repeated rows in ``<interfaces>``.  Do not silently accept an invented
+    # flattened shape here: otherwise a valid response is projected as if it
+    # contained no interface evidence at all.
+    for interface in parsed.findall("./interfaces/interface"):
+        interface_type = interface.get("type", "")
+        if (
+            interface_type in _NETWORK_INTERFACE_TYPES
+            and interface_type not in interface_types
+        ):
+            interface_types.append(interface_type)
+        public_attributes: dict[str, str] = {}
+        if interface_type in _NETWORK_INTERFACE_TYPES:
+            public_attributes["type"] = interface_type
+        state = interface.get("state", "")
+        if state in _NETWORK_STATES:
+            public_attributes["state"] = state
+        signal = interface.get("signal", "")
+        if signal in _NETWORK_SIGNALS:
+            public_attributes["signal"] = signal
+        interface_ssid = interface.get("ssid", "")
+        if (
+            len(interface_ssid) <= 128
+            and not any(ord(char) < 32 for char in interface_ssid)
+        ):
+            public_attributes["ssid"] = interface_ssid
+        ET.SubElement(public_network, "interface", public_attributes)
     profile = _profile(active, identity)
     return {"wifi_profile_count": int(count) if count else None,
             "active_ssid": profile.findtext("ssid", ""),
+            "network_interface_types": interface_types,
             "network_xml": ET.tostring(public_network, encoding="unicode"),
             "unknown_fields_omitted": True}
+
+
+def net_stats_observation(xml: str, identity: str) -> dict[str, Any]:
+    """Project only evidenced, non-identifying wireless fields from ``/netStats``.
+
+    Hardware captures also contain the SSID, MAC address, IPv4 address and a
+    device serial number.  None of those values are needed to diagnose link
+    quality, so this parser deliberately never returns them.  ``frequencyKHz``
+    has repeatedly been observed as ``0``; it is exposed as an opaque firmware
+    value and must not be interpreted as a measured channel frequency.
+    """
+    if not xml or len(xml.encode()) > 131072:
+        raise ValueError("missing or excessive netStats response")
+    root = cast(ET.Element, SafeXML.fromstring(xml, forbid_dtd=True))
+    if root.tag.split("}")[-1] != "network-data":
+        raise ValueError("unexpected netStats root")
+    devices = root.findall("./devices/device")
+    if len(devices) != 1 or not devices[0].get("deviceID"):
+        raise ValueError("netStats device missing or ambiguous")
+    if devices[0].get("deviceID", "").upper() != identity.upper():
+        raise IdentityMismatch("netStats belongs to another radio")
+    wireless = [
+        interface
+        for interface in devices[0].findall("./interfaces/interface")
+        if (interface.findtext("kind", "").strip().lower() == "wireless")
+    ]
+    if len(wireless) != 1:
+        raise ValueError("wireless interface missing or ambiguous")
+    interface = wireless[0]
+    running_text = interface.findtext("running", "").strip().lower()
+    if running_text not in {"true", "false"}:
+        raise ValueError("invalid wireless running state")
+    signal = interface.findtext("rssi", "").strip()
+    if signal and signal not in _NET_STATS_SIGNAL_LABELS:
+        signal = ""
+    frequency_text = interface.findtext("frequencyKHz", "").strip()
+    if frequency_text and (
+        not frequency_text.isascii()
+        or not frequency_text.isdecimal()
+        or len(frequency_text) > 12
+    ):
+        raise ValueError("invalid wireless frequency value")
+    return {
+        "net_stats_available": True,
+        "wireless_interface_kind": "Wireless",
+        "wireless_interface_running": running_text == "true",
+        "wireless_signal_label": signal or None,
+        "wireless_frequency_khz_raw": int(frequency_text) if frequency_text else None,
+        "net_stats_unknown_fields_omitted": True,
+    }
 
 
 async def wireless_diagnostics(
@@ -104,6 +202,21 @@ async def wireless_diagnostics(
                 unchanged()
                 active = await client.get_xml("/getActiveWirelessProfile")
                 observation = network_observation(network, active, identity)
+                unchanged()
+                # /netStats is useful on the observed firmware family but is
+                # not a universal API contract.  Its absence must not turn a
+                # safe profile read into a false radio-health failure.
+                try:
+                    stats = net_stats_observation(await client.get_xml("/netStats"), identity)
+                except IdentityMismatch:
+                    raise
+                except Exception:
+                    stats = {"net_stats_available": False}
+                observation.update(stats)
+                observation["wireless_medium_not_reflected_by_network_info"] = bool(
+                    stats.get("wireless_interface_kind") == "Wireless"
+                    and "WIFI_INTERFACE" not in observation["network_interface_types"]
+                )
                 unchanged()
                 # A diagnostic read is allowed for safe, unknown hardware; a
                 # radio command additionally needs an exact known profile and

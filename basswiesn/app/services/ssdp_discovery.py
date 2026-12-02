@@ -315,6 +315,8 @@ def _reset_rediscovered_runtime_state(
             "last_error": "",
             "last_rediscovery_at": observed_at.isoformat(),
             "rediscovery_status": "ip_changed" if old_ip and old_ip != device.ip_address else "endpoint_verified",
+            "rediscovery_failure_count": 0,
+            "next_rediscovery_interval_seconds": 5 * 60,
             "rediscovered_from_ip": old_ip,
             "rediscovered_to_ip": device.ip_address,
         }

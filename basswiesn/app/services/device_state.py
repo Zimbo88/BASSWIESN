@@ -136,9 +136,42 @@ def _provider_name(value: str) -> str:
     return PROVIDER_ALIASES.get(name.replace("_", " "), PROVIDER_ALIASES.get(name, name or "unknown_provider"))
 
 
-def _status_ready(value: str) -> bool:
+def _status_ready(value: str) -> bool | None:
+    """Reduce an explicit wire status without manufacturing readiness.
+
+    Retained hardware ``/sources`` snapshots use the explicit values READY and
+    UNAVAILABLE.  A missing or future status value is therefore evidence of an
+    observed row, but not evidence for either availability outcome.
+    """
+
     status = (value or "").strip().upper()
-    return status in {"", "READY", "AVAILABLE", "OK", "TRUE", "1"}
+    if status in {"READY", "AVAILABLE", "OK", "TRUE", "1"}:
+        return True
+    if status in {"UNAVAILABLE", "ERROR", "FALSE", "0"}:
+        return False
+    return None
+
+
+def _merge_status_observation(
+    previous: bool | None,
+    current: bool | None,
+    *,
+    previous_observed: bool,
+) -> bool | None:
+    """Summarize account rows while retaining an unknown outcome.
+
+    A provider is usable if any observed account is explicitly ready.  It is
+    unavailable only when every observed account is explicitly unavailable;
+    otherwise its aggregate availability remains unknown.
+    """
+
+    if not previous_observed:
+        return current
+    if previous is True or current is True:
+        return True
+    if previous is None or current is None:
+        return None
+    return False
 
 
 def _provider_entry(name: str, last_seen: str) -> dict:
@@ -173,7 +206,7 @@ def parse_sources_xml(xml: str, last_seen: str = "") -> tuple[list[dict], dict]:
             continue
         raw_name = source.attrib.get("source") or source.attrib.get("type") or source.findtext("name", "")
         name = _provider_name(raw_name)
-        status = source.attrib.get("status") or source.findtext("status", "") or "READY"
+        status = source.attrib.get("status") or source.findtext("status", "")
         item = {
             "source": name,
             "status": status,
@@ -182,12 +215,17 @@ def parse_sources_xml(xml: str, last_seen: str = "") -> tuple[list[dict], dict]:
         }
         rows.append(item)
         entry = providers.setdefault(name, _provider_entry(name, last_seen))
+        previous_observed = bool(entry["source_observed"])
         entry["visible_in_sources"] = True
         entry["source_observed"] = True
-        entry["source_available"] = bool(entry["source_available"]) or _status_ready(status)
-        entry["available"] = bool(entry["source_available"])
-        entry["ready"] = bool(entry["source_available"])
-        entry["source_status"] = status
+        entry["source_available"] = _merge_status_observation(
+            entry["source_available"],
+            _status_ready(status),
+            previous_observed=previous_observed,
+        )
+        entry["available"] = entry["source_available"] is True
+        entry["ready"] = entry["source_available"] is True
+        entry["source_status"] = status or entry["source_status"]
         entry["last_seen"] = last_seen
     return rows, providers
 
@@ -207,10 +245,15 @@ def parse_service_availability_xml(xml: str, last_seen: str = "") -> tuple[list[
         item = {"service": name, "status": status, "raw_tag": node.tag}
         rows.append(item)
         entry = providers.setdefault(name, _provider_entry(name, last_seen))
+        previous_observed = bool(entry["service_observed"])
         entry["service_observed"] = True
-        entry["service_available"] = bool(entry["service_available"]) or _status_ready(status)
-        entry["available"] = bool(entry["service_available"])
-        entry["ready"] = bool(entry["service_available"])
+        entry["service_available"] = _merge_status_observation(
+            entry["service_available"],
+            _status_ready(status),
+            previous_observed=previous_observed,
+        )
+        entry["available"] = entry["service_available"] is True
+        entry["ready"] = entry["service_available"] is True
         entry["source_status"] = status or entry["source_status"]
         entry["last_seen"] = last_seen
     return rows, providers
@@ -225,10 +268,10 @@ def merge_provider_maps(*maps: dict[str, dict]) -> dict[str, dict]:
             target["visible_in_sources"] = target["visible_in_sources"] or item.get("visible_in_sources", False)
             if item.get("source_observed"):
                 target["source_observed"] = True
-                target["source_available"] = bool(item.get("source_available"))
+                target["source_available"] = item.get("source_available")
             if item.get("service_observed"):
                 target["service_observed"] = True
-                target["service_available"] = bool(item.get("service_available"))
+                target["service_available"] = item.get("service_available")
 
     for target in merged.values():
         source_ok = target.get("source_available")
@@ -267,9 +310,7 @@ def _persist_provider_health(
         source_observed = bool(item.get("source_observed"))
         service_observed = bool(item.get("service_observed"))
         source_visible = bool(item.get("visible_in_sources")) if source_observed else None
-        service_available = (
-            bool(item.get("service_available")) if service_observed else None
-        )
+        service_available = item.get("service_available") if service_observed else None
         auth_model = str(SERVICE_MANIFEST.get(provider_id, {}).get("auth_model") or "")
         anonymous_contract = auth_model in {"anonymous", "local"}
         account_available = (

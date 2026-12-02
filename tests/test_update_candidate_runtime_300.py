@@ -55,6 +55,8 @@ class DockerFixture:
             assert args[3] in (value["Id"], value.get("Name", "").lstrip("/"))
             return json.dumps([value]).encode()
         if command == "create":
+            assert args[args.index("--log-driver")+1] == "json-file"
+            assert {args[i+1] for i,arg in enumerate(args) if arg == "--log-opt"} == {"max-size=10m", "max-file=3"}
             assert args[-1] == IMAGE
             assert "--network" in args and args[args.index("--network")+1] == "none"
             assert not any(a in args for a in ("--privileged", "--publish", "-p", "--net=host"))

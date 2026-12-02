@@ -6,8 +6,11 @@ import time
 from xml.etree import ElementTree as ET
 
 import httpx
+from fastapi import HTTPException
 
 from basswiesn.app.core.xml_safety import parse_xml
+from basswiesn.app.core.errors import UnsafeActionBlocked
+from basswiesn.app.services.catalogs import KEY_COMMANDS
 from basswiesn.app.config import get_settings
 from basswiesn.app.core.masterlog import write_masterlog
 from basswiesn.app.services.network_security import (
@@ -35,6 +38,35 @@ def _xml_root_name(value: str) -> str:
         return parse_xml(value or "").tag.rsplit("}", 1)[-1]
     except ET.ParseError:
         return ""
+
+
+_RECONNECT_INTENT_PATHS = frozenset({"/key", "/select", "/setZone", "/addZoneSlave", "/removeZoneSlave"})
+_KNOWN_KEYS = frozenset(item["key"] for item in KEY_COMMANDS)
+
+
+def _supersedes_live_reconnect(path: str, body: str) -> bool:
+    """Return whether an explicit write invalidates an armed recovery.
+
+    A native key command is a press/release pair.  The press is the user
+    intent and must cancel any older automatic recovery.  The release merely
+    completes that same physical gesture.  Treating it as a second intent can
+    cancel the *new* live-radio contract which the press started in the short
+    interval between both requests.
+
+    Malformed or unknown key XML remains fail-closed and invalidates recovery.
+    """
+    if path not in _RECONNECT_INTENT_PATHS:
+        return False
+    if path != "/key":
+        return True
+    try:
+        root = parse_xml(body or "")
+    except ET.ParseError:
+        return True
+    return not (
+        root.tag == "key" and root.get("state") == "release" and not len(root)
+        and (root.text or "").strip() in _KNOWN_KEYS
+    )
 
 
 class SoundTouchClient:
@@ -255,23 +287,44 @@ class SoundTouchClient:
             endpoint=path,
         )
         pinned_url, pinned_headers, extensions = self._request_target(path, "POST")
-        if self.request_purpose != "live_radio_reconnect" and path in {
-            "/key", "/select", "/setZone", "/addZoneSlave", "/removeZoneSlave",
-        }:
+        if self.request_purpose != "live_radio_reconnect" and path in _RECONNECT_INTENT_PATHS:
             # An explicit command wins over a queued automatic reconnect,
-            # across WebGUI/cloud processes. Never obstruct a user's STOP
-            # merely because diagnostic persistence is temporarily unavailable.
+            # across WebGUI/cloud processes. A key release is continuation of
+            # the already-cancelling press, not a second command; cancelling on
+            # release can otherwise erase the fresh contract started by press.
+            # Never obstruct a user's STOP merely because diagnostic
+            # persistence is temporarily unavailable.
+            ownership_checked = False
             try:
                 from basswiesn.app import db as app_db
-                from basswiesn.app.models import Device
-                from basswiesn.app.services.live_radio_reconnect import cancel
+                from basswiesn.app.services.live_radio_reconnect import cancel, command_target
                 with app_db.SessionLocal() as db:
-                    device = db.query(Device).filter_by(ip_address=self.ip_address).one_or_none()
-                    if device is not None:
-                        cancel(db, device.device_id)
+                    target_id = command_target(db, self.device_id, self.ip_address)
+                    if target_id and not self.device_id:
+                        reject_protected_device_access(
+                            self.ip_address, device_id=target_id, action=self.request_purpose or path,
+                            requester=self.trigger, method="POST", endpoint=path,
+                        )
+                    ownership_checked = target_id is not None
+                    if target_id is not None and _supersedes_live_reconnect(path, body):
+                        cancel(db, target_id)
                         db.commit()
+            except (HTTPException, UnsafeActionBlocked):
+                # Identity disagreement is not a diagnostic-storage failure.
+                # Do not send even a release to a different address owner.
+                raise
             except Exception as exc:
                 write_masterlog("live_radio_reconnect_cancel_failed", error_type=type(exc).__name__)
+                if ownership_checked and path == "/key":
+                    try:
+                        key = parse_xml(body)
+                        user_stop = key.tag == "key" and not len(key) and key.text == "STOP" and key.get("state") == "press"
+                    except ET.ParseError:
+                        user_stop = False
+                else:
+                    user_stop = False
+                if not user_stop:
+                    raise UnsafeActionBlocked("Radio intent could not be safely verified.") from exc
         request_headers = {"Content-Type": "application/xml"}
         request_headers.update(pinned_headers)
         if headers:

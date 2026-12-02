@@ -1,4 +1,4 @@
-# BASSWIESN 5.0.0 Feature Status
+# BASSWIESN 5.0.1 Feature Status
 
 This document separates production features from limited, experimental and
 unsupported behavior. A feature is not called complete solely because a unit
@@ -24,6 +24,9 @@ installation. The [presentation patches](docs/RADIO_PATCHES.md) are now part of
 the setup implementation. Firmware bytes are read from the approved target and
 checked locally; no proprietary firmware image is distributed. Existing battery
 patches must be preserved, never silently replaced or enabled.
+
+For the maintenance changes to playback recovery, readback and diagnostics,
+see the [5.0.1 release notes](docs/releases/5.0.1/RELEASE_NOTES_5.0.1.md).
 
 ## Engineering changes in 5.0.0
 

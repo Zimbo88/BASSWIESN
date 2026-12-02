@@ -110,6 +110,64 @@ def test_diagnosis_separates_reporting_warning_from_playback(lab):
     assert "not-public" not in json.dumps(result) and "private-account" not in json.dumps(result)
 
 
+def test_inbound_report_after_control_failure_is_diagnostic_only(lab, monkeypatch):
+    now = datetime.now(UTC)
+    with app_db.SessionLocal() as db:
+        device = db.query(Device).filter_by(device_id=D).one()
+        device.reachable = False
+        device.last_failed_at = now - timedelta(minutes=2)
+        db.add(
+            ReportingState(
+                device_id=D,
+                provider_id="private-account",
+                state="SUCCESS",
+                last_http_status=200,
+                last_success_at=now - timedelta(minutes=1),
+                updated_at=now - timedelta(minutes=1),
+            )
+        )
+        db.commit()
+
+    def denied(*args, **kwargs):
+        raise AssertionError("diagnosis must not construct a radio transport")
+
+    monkeypatch.setattr(stations_presets, "SoundTouchClient", denied)
+    result = lab.get(R + "/overview").json()
+    observations = {
+        item["code"]: item for item in result["diagnosis"]["observations"]
+    }
+    assert {"CACHED_OFFLINE", "ASYMMETRIC_CONNECTIVITY"} <= observations.keys()
+    assert observations["ASYMMETRIC_CONNECTIVITY"]["automatic_action"] is False
+    assert result["snapshot"]["device"]["cached_reachable"] is False
+    assert result["snapshot"]["reporting"][0]["last_success_at"] is not None
+
+
+@pytest.mark.parametrize("offset_minutes", [-5, 5])
+def test_out_of_window_inbound_report_does_not_claim_asymmetric_connectivity(
+    lab, offset_minutes
+):
+    now = datetime.now(UTC)
+    with app_db.SessionLocal() as db:
+        device = db.query(Device).filter_by(device_id=D).one()
+        device.reachable = False
+        device.last_failed_at = now - timedelta(minutes=1)
+        db.add(
+            ReportingState(
+                device_id=D,
+                provider_id="private-account",
+                state="SUCCESS",
+                last_http_status=200,
+                last_success_at=now + timedelta(minutes=offset_minutes),
+                updated_at=now + timedelta(minutes=offset_minutes),
+            )
+        )
+        db.commit()
+    result = lab.get(R + "/overview").json()
+    assert "ASYMMETRIC_CONNECTIVITY" not in {
+        item["code"] for item in result["diagnosis"]["observations"]
+    }
+
+
 @pytest.mark.parametrize("condition,expected", [("old","STALE"),("future","UNKNOWN"),("different","SELECTION_MISMATCH"),("missing","NOT_OBSERVED")])
 def test_metadata_freshness_and_missing_evidence(lab, condition, expected):
     with app_db.SessionLocal() as db:

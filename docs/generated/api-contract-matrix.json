@@ -86,7 +86,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:343",
+      "source": "basswiesn/app/routers/cloud.py:352",
       "test_evidence": [],
       "write_operation": false
     },
@@ -123,7 +123,7 @@
       "request_type": [],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "HTMLResponse",
-      "source": "basswiesn/app/routers/cloud.py:349",
+      "source": "basswiesn/app/routers/cloud.py:358",
       "test_evidence": [
         "tests/test_about_browser_300.py",
         "tests/test_about_copy_300.py",
@@ -173,7 +173,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/cloud.py:1507",
+      "source": "basswiesn/app/routers/cloud.py:1513",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_phase4a_contracts.py",
@@ -224,7 +224,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1019",
+      "source": "basswiesn/app/routers/cloud.py:1047",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_group_zone_315.py",
@@ -314,7 +314,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1019",
+      "source": "basswiesn/app/routers/cloud.py:1047",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_group_zone_315.py",
@@ -402,7 +402,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1160",
+      "source": "basswiesn/app/routers/cloud.py:1180",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_pilot_namespace_315.py",
@@ -472,7 +472,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1160",
+      "source": "basswiesn/app/routers/cloud.py:1180",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_pilot_namespace_315.py",
@@ -542,7 +542,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1363",
+      "source": "basswiesn/app/routers/cloud.py:1377",
       "test_evidence": [],
       "write_operation": false
     },
@@ -589,7 +589,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1363",
+      "source": "basswiesn/app/routers/cloud.py:1377",
       "test_evidence": [],
       "write_operation": false
     },
@@ -636,7 +636,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1363",
+      "source": "basswiesn/app/routers/cloud.py:1377",
       "test_evidence": [],
       "write_operation": true
     },
@@ -679,7 +679,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:730",
+      "source": "basswiesn/app/routers/cloud.py:768",
       "test_evidence": [],
       "write_operation": false
     },
@@ -722,7 +722,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:365",
+      "source": "basswiesn/app/routers/cloud.py:374",
       "test_evidence": [
         "tests/test_high_impact_architecture.py"
       ],
@@ -767,13 +767,15 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:705",
+      "source": "basswiesn/app/routers/cloud.py:743",
       "test_evidence": [
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_config_rewrite.py",
         "tests/test_high_impact_architecture.py",
         "tests/test_preset_cloud.py",
         "tests/test_recovery_profiles_setup.py",
-        "tests/test_setup_batch_jobs.py"
+        "tests/test_setup_batch_jobs.py",
+        "tests/test_setup_rebuild_account_routing_200.py"
       ],
       "write_operation": false
     },
@@ -816,7 +818,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:730",
+      "source": "basswiesn/app/routers/cloud.py:768",
       "test_evidence": [
         "tests/test_high_impact_architecture.py"
       ],
@@ -861,7 +863,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1373",
+      "source": "basswiesn/app/routers/cloud.py:1387",
       "test_evidence": [
         "tests/test_preset_cloud.py"
       ],
@@ -906,7 +908,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1373",
+      "source": "basswiesn/app/routers/cloud.py:1387",
       "test_evidence": [
         "tests/test_preset_cloud.py"
       ],
@@ -955,7 +957,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1336",
+      "source": "basswiesn/app/routers/cloud.py:1350",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1002,7 +1004,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1336",
+      "source": "basswiesn/app/routers/cloud.py:1350",
       "test_evidence": [],
       "write_operation": true
     },
@@ -1049,7 +1051,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1354",
+      "source": "basswiesn/app/routers/cloud.py:1368",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1096,7 +1098,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1354",
+      "source": "basswiesn/app/routers/cloud.py:1368",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1143,7 +1145,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1336",
+      "source": "basswiesn/app/routers/cloud.py:1350",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1190,7 +1192,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1336",
+      "source": "basswiesn/app/routers/cloud.py:1350",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1237,7 +1239,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1336",
+      "source": "basswiesn/app/routers/cloud.py:1350",
       "test_evidence": [],
       "write_operation": true
     },
@@ -1280,7 +1282,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1346",
+      "source": "basswiesn/app/routers/cloud.py:1360",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1323,7 +1325,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:1346",
+      "source": "basswiesn/app/routers/cloud.py:1360",
       "test_evidence": [],
       "write_operation": true
     },
@@ -1366,7 +1368,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:737",
+      "source": "basswiesn/app/routers/cloud.py:775",
       "test_evidence": [
         "tests/test_bugfix_251.py",
         "tests/test_live_radio_reconnect_260.py",
@@ -1419,7 +1421,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:939",
+      "source": "basswiesn/app/routers/cloud.py:967",
       "test_evidence": [
         "tests/test_bugfix_251.py",
         "tests/test_live_radio_reconnect_260.py",
@@ -1470,7 +1472,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:649",
+      "source": "basswiesn/app/routers/cloud.py:688",
       "test_evidence": [],
       "write_operation": true
     },
@@ -1563,6 +1565,7 @@
         "tests/test_lab_workbench.py",
         "tests/test_listening_updates_browser_300.py",
         "tests/test_maintenance_reboot_safety.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_network_edge_contract.py",
         "tests/test_network_properties.py",
         "tests/test_orion.py",
@@ -1633,7 +1636,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:412",
+      "source": "basswiesn/app/routers/cloud.py:419",
       "test_evidence": [],
       "write_operation": false
     },
@@ -1676,7 +1679,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:412",
+      "source": "basswiesn/app/routers/cloud.py:419",
       "test_evidence": [],
       "write_operation": true
     },
@@ -1719,7 +1722,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:451",
+      "source": "basswiesn/app/routers/cloud.py:457",
       "test_evidence": [
         "tests/test_cloud_group_boundary.py",
         "tests/test_release_polish.py"
@@ -1765,7 +1768,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:459",
+      "source": "basswiesn/app/routers/cloud.py:465",
       "test_evidence": [
         "tests/test_cloud_group_boundary.py",
         "tests/test_release_polish.py"
@@ -1811,7 +1814,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:494",
+      "source": "basswiesn/app/routers/cloud.py:500",
       "test_evidence": [
         "tests/test_cloud_group_boundary.py",
         "tests/test_release_polish.py"
@@ -1857,7 +1860,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:478",
+      "source": "basswiesn/app/routers/cloud.py:484",
       "test_evidence": [
         "tests/test_airplay_native_group_315.py",
         "tests/test_cloud_group_boundary.py",
@@ -1895,7 +1898,7 @@
       "request_type": [],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:935",
+      "source": "basswiesn/app/main.py:931",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_admin_store.py",
@@ -1945,6 +1948,7 @@
         "tests/test_manual_radio_commands.py",
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_outbound_protected_targets_160.py",
         "tests/test_phase2_activation.py",
@@ -1962,10 +1966,12 @@
         "tests/test_preset_contract.py",
         "tests/test_preset_recovery_safety.py",
         "tests/test_preset_transactions_200.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_hardening.py",
         "tests/test_release_polish.py",
         "tests/test_remote_browser_260.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_request_observability.py",
         "tests/test_research_domain_descriptors.py",
         "tests/test_research_domain_persistence.py",
@@ -2033,7 +2039,7 @@
       ],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:939",
+      "source": "basswiesn/app/main.py:935",
       "test_evidence": [
         "tests/test_about_browser_300.py",
         "tests/test_admin_boundary.py",
@@ -2042,6 +2048,7 @@
         "tests/test_airplay_session_service_315.py",
         "tests/test_api_tokens.py",
         "tests/test_bugfix_251.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_migrations.py",
         "tests/test_device_offline_state.py",
@@ -2057,12 +2064,14 @@
         "tests/test_migration_failure_safety.py",
         "tests/test_migration_snapshots.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase4a_contracts.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
         "tests/test_preset_cloud.py",
         "tests/test_preset_writer_failures.py",
+        "tests/test_provider_observation_300.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_polish.py",
         "tests/test_request_observability.py",
@@ -2076,6 +2085,7 @@
         "tests/test_setup_lease_safety.py",
         "tests/test_setup_rebuild_160.py",
         "tests/test_setup_rebuild_browser_160.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_update_artifact_staging_300.py",
         "tests/test_update_candidate_runtime_300.py",
         "tests/test_update_host_executor_300.py",
@@ -2124,7 +2134,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:412",
+      "source": "basswiesn/app/routers/cloud.py:419",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -2169,7 +2179,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:412",
+      "source": "basswiesn/app/routers/cloud.py:419",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -2214,7 +2224,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:433",
+      "source": "basswiesn/app/routers/cloud.py:439",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -2259,7 +2269,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:442",
+      "source": "basswiesn/app/routers/cloud.py:448",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -2304,7 +2314,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:419",
+      "source": "basswiesn/app/routers/cloud.py:425",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -2354,8 +2364,11 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:523",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/cloud.py:528",
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -2405,8 +2418,11 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:586",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/cloud.py:590",
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -2456,8 +2472,11 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:567",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/cloud.py:572",
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": false
     },
     {
@@ -2507,8 +2526,11 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:579",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/cloud.py:584",
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -2558,7 +2580,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:593",
+      "source": "basswiesn/app/routers/cloud.py:597",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2609,7 +2631,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:593",
+      "source": "basswiesn/app/routers/cloud.py:597",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2665,7 +2687,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1450",
+      "source": "basswiesn/app/routers/cloud.py:1464",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2721,7 +2743,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1402",
+      "source": "basswiesn/app/routers/cloud.py:1416",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2772,7 +2794,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:610",
+      "source": "basswiesn/app/routers/cloud.py:613",
       "test_evidence": [],
       "write_operation": false
     },
@@ -2828,7 +2850,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1450",
+      "source": "basswiesn/app/routers/cloud.py:1464",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2884,7 +2906,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1402",
+      "source": "basswiesn/app/routers/cloud.py:1416",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2940,7 +2962,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1402",
+      "source": "basswiesn/app/routers/cloud.py:1416",
       "test_evidence": [],
       "write_operation": true
     },
@@ -2952,14 +2974,16 @@
       "automation_token_scope": null,
       "current_error_form": "Bose-kompatible XML/JSON-Antwort; Catch-all kann 200/204 liefern",
       "database_change_possible": false,
-      "device_policy_required": false,
+      "device_policy_required": true,
       "documented_duplicate_reason": "",
       "expected_status_codes": [
-        200
+        201,
+        400,
+        413
       ],
       "future_authentication_required": false,
       "handler": "streaming_device_recent",
-      "hardware_contact_possible": false,
+      "hardware_contact_possible": true,
       "internal_readonly_attestation": false,
       "legacy_bose_compatibility_route": true,
       "legacy_manual_mount": false,
@@ -2991,8 +3015,10 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:630",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/cloud.py:637",
+      "test_evidence": [
+        "tests/test_preset_cloud.py"
+      ],
       "write_operation": true
     },
     {
@@ -3042,7 +3068,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:620",
+      "source": "basswiesn/app/routers/cloud.py:623",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3089,7 +3115,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:396",
+      "source": "basswiesn/app/routers/cloud.py:403",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3136,7 +3162,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:637",
+      "source": "basswiesn/app/routers/cloud.py:676",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3183,7 +3209,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:404",
+      "source": "basswiesn/app/routers/cloud.py:411",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3230,7 +3256,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:600",
+      "source": "basswiesn/app/routers/cloud.py:603",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3277,7 +3303,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:379",
+      "source": "basswiesn/app/routers/cloud.py:387",
       "test_evidence": [
         "tests/test_preset_cloud.py"
       ],
@@ -3322,7 +3348,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:365",
+      "source": "basswiesn/app/routers/cloud.py:374",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3365,7 +3391,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:356",
+      "source": "basswiesn/app/routers/cloud.py:365",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_browser_security_headers.py",
@@ -3416,7 +3442,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:372",
+      "source": "basswiesn/app/routers/cloud.py:381",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_phase4a_contracts.py",
@@ -3468,7 +3494,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:389",
+      "source": "basswiesn/app/routers/cloud.py:397",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3515,7 +3541,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "JSONResponse",
-      "source": "basswiesn/app/routers/cloud.py:389",
+      "source": "basswiesn/app/routers/cloud.py:397",
       "test_evidence": [],
       "write_operation": true
     },
@@ -3562,7 +3588,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1393",
+      "source": "basswiesn/app/routers/cloud.py:1407",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3609,7 +3635,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1380",
+      "source": "basswiesn/app/routers/cloud.py:1394",
       "test_evidence": [
         "tests/test_preset_cloud.py",
         "tests/test_protocol_identity.py"
@@ -3659,7 +3685,7 @@
       ],
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1387",
+      "source": "basswiesn/app/routers/cloud.py:1401",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3710,7 +3736,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1518",
+      "source": "basswiesn/app/routers/cloud.py:1524",
       "test_evidence": [],
       "write_operation": true
     },
@@ -3761,7 +3787,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1518",
+      "source": "basswiesn/app/routers/cloud.py:1524",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3812,7 +3838,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1518",
+      "source": "basswiesn/app/routers/cloud.py:1524",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3863,7 +3889,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1518",
+      "source": "basswiesn/app/routers/cloud.py:1524",
       "test_evidence": [],
       "write_operation": false
     },
@@ -3914,7 +3940,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1518",
+      "source": "basswiesn/app/routers/cloud.py:1524",
       "test_evidence": [],
       "write_operation": true
     },
@@ -3965,7 +3991,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/cloud.py:1518",
+      "source": "basswiesn/app/routers/cloud.py:1524",
       "test_evidence": [],
       "write_operation": true
     },
@@ -4123,6 +4149,7 @@
         "tests/test_maintenance_reboot.py",
         "tests/test_masterlog_setup_mode.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase3b_protected_access.py",
         "tests/test_phase4a_contracts.py",
@@ -4191,7 +4218,7 @@
       "request_type": [],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:935",
+      "source": "basswiesn/app/main.py:931",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_admin_store.py",
@@ -4241,6 +4268,7 @@
         "tests/test_manual_radio_commands.py",
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_outbound_protected_targets_160.py",
         "tests/test_phase2_activation.py",
@@ -4258,10 +4286,12 @@
         "tests/test_preset_contract.py",
         "tests/test_preset_recovery_safety.py",
         "tests/test_preset_transactions_200.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_hardening.py",
         "tests/test_release_polish.py",
         "tests/test_remote_browser_260.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_request_observability.py",
         "tests/test_research_domain_descriptors.py",
         "tests/test_research_domain_persistence.py",
@@ -4329,7 +4359,7 @@
       ],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:939",
+      "source": "basswiesn/app/main.py:935",
       "test_evidence": [
         "tests/test_about_browser_300.py",
         "tests/test_admin_boundary.py",
@@ -4338,6 +4368,7 @@
         "tests/test_airplay_session_service_315.py",
         "tests/test_api_tokens.py",
         "tests/test_bugfix_251.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_migrations.py",
         "tests/test_device_offline_state.py",
@@ -4353,12 +4384,14 @@
         "tests/test_migration_failure_safety.py",
         "tests/test_migration_snapshots.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase4a_contracts.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
         "tests/test_preset_cloud.py",
         "tests/test_preset_writer_failures.py",
+        "tests/test_provider_observation_300.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_polish.py",
         "tests/test_request_observability.py",
@@ -4372,6 +4405,7 @@
         "tests/test_setup_lease_safety.py",
         "tests/test_setup_rebuild_160.py",
         "tests/test_setup_rebuild_browser_160.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_update_artifact_staging_300.py",
         "tests/test_update_candidate_runtime_300.py",
         "tests/test_update_host_executor_300.py",
@@ -4435,12 +4469,14 @@
         "tests/test_lab_workbench_browser.py",
         "tests/test_listening_updates_browser_300.py",
         "tests/test_manual_radio_browser.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py",
         "tests/test_protected_webui_200.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_release_polish.py",
         "tests/test_release_publication_300.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_state_api_160.py",
         "tests/test_station_metadata.py",
@@ -4719,6 +4755,8 @@
         "tests/test_monitor_available_memory.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_native_search_safety.py",
         "tests/test_network_action_preflight.py",
         "tests/test_network_safety_gate.py",
@@ -4768,6 +4806,7 @@
         "tests/test_remote_260.py",
         "tests/test_remote_browser_260.py",
         "tests/test_reporting_resilience_260.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -5003,7 +5042,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "FileResponse",
-      "source": "basswiesn/app/routers/research_state.py:221",
+      "source": "basswiesn/app/routers/research_state.py:249",
       "test_evidence": [],
       "write_operation": false
     },
@@ -6056,8 +6095,10 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:361",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/telemetry.py:425",
+      "test_evidence": [
+        "tests/test_native_capture_limits.py"
+      ],
       "write_operation": true
     },
     {
@@ -6306,7 +6347,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:2425",
+      "source": "basswiesn/app/routers/api.py:2432",
       "test_evidence": [
         "tests/test_database_package.py"
       ],
@@ -6354,7 +6395,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:804",
+      "source": "basswiesn/app/routers/research_state.py:832",
       "test_evidence": [
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_package.py",
@@ -6407,7 +6448,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:893",
+      "source": "basswiesn/app/routers/research_state.py:921",
       "test_evidence": [],
       "write_operation": true
     },
@@ -6453,7 +6494,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:545",
+      "source": "basswiesn/app/routers/research_state.py:573",
       "test_evidence": [],
       "write_operation": false
     },
@@ -6499,7 +6540,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "RedirectResponse",
-      "source": "basswiesn/app/routers/research_state.py:559",
+      "source": "basswiesn/app/routers/research_state.py:587",
       "test_evidence": [],
       "write_operation": false
     },
@@ -6599,7 +6640,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1352",
+      "source": "basswiesn/app/routers/api.py:1359",
       "test_evidence": [],
       "write_operation": true
     },
@@ -6868,7 +6909,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:1102",
+      "source": "basswiesn/app/routers/research_state.py:1126",
       "test_evidence": [],
       "write_operation": false
     },
@@ -6919,7 +6960,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2324",
+      "source": "basswiesn/app/routers/api.py:2331",
       "test_evidence": [],
       "write_operation": true
     },
@@ -6975,7 +7016,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2245",
+      "source": "basswiesn/app/routers/api.py:2252",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7030,7 +7071,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2189",
+      "source": "basswiesn/app/routers/api.py:2196",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7081,7 +7122,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2306",
+      "source": "basswiesn/app/routers/api.py:2313",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7181,7 +7222,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1866",
+      "source": "basswiesn/app/routers/api.py:1873",
       "test_evidence": [],
       "write_operation": false
     },
@@ -7231,7 +7272,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2270",
+      "source": "basswiesn/app/routers/api.py:2277",
       "test_evidence": [
         "tests/test_key_action_safety.py"
       ],
@@ -7279,7 +7320,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:36",
+      "source": "basswiesn/app/routers/telemetry.py:48",
       "test_evidence": [],
       "write_operation": false
     },
@@ -7329,7 +7370,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:43",
+      "source": "basswiesn/app/routers/telemetry.py:55",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7427,7 +7468,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2385",
+      "source": "basswiesn/app/routers/api.py:2392",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7478,7 +7519,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2409",
+      "source": "basswiesn/app/routers/api.py:2416",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7574,7 +7615,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:409",
+      "source": "basswiesn/app/routers/research_state.py:437",
       "test_evidence": [
         "tests/test_airplay_bridge_300.py",
         "tests/test_airplay_display_session_315.py",
@@ -7602,6 +7643,7 @@
         "tests/test_health_browser_safety.py",
         "tests/test_human_ui_160.py",
         "tests/test_lab_workbench.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
@@ -7677,7 +7719,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:584",
+      "source": "basswiesn/app/routers/research_state.py:612",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_pilot_provider_315.py",
@@ -7736,7 +7778,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:664",
+      "source": "basswiesn/app/routers/research_state.py:692",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7782,7 +7824,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:635",
+      "source": "basswiesn/app/routers/research_state.py:663",
       "test_evidence": [],
       "write_operation": false
     },
@@ -7832,7 +7874,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:649",
+      "source": "basswiesn/app/routers/research_state.py:677",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7888,7 +7930,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:456",
+      "source": "basswiesn/app/routers/research_state.py:484",
       "test_evidence": [],
       "write_operation": true
     },
@@ -7986,10 +8028,11 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:321",
+      "source": "basswiesn/app/routers/research_state.py:349",
       "test_evidence": [
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_package.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_state_api_160.py",
         "tests/test_synthetic_24h_simulation.py"
@@ -8145,7 +8188,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1887",
+      "source": "basswiesn/app/routers/api.py:1894",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_power_action_safety.py",
@@ -8205,7 +8248,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:675",
+      "source": "basswiesn/app/routers/stations_presets.py:677",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py",
@@ -8259,7 +8302,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1830",
+      "source": "basswiesn/app/routers/api.py:1837",
       "test_evidence": [],
       "write_operation": true
     },
@@ -8309,7 +8352,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:359",
+      "source": "basswiesn/app/routers/research_state.py:387",
       "test_evidence": [
         "tests/test_cli.py",
         "tests/test_contract_quality_audit_160.py",
@@ -8416,8 +8459,9 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:341",
+      "source": "basswiesn/app/routers/telemetry.py:405",
       "test_evidence": [
+        "tests/test_native_capture_limits.py",
         "tests/test_persistent_ssh_transaction.py"
       ],
       "write_operation": true
@@ -8464,7 +8508,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:327",
+      "source": "basswiesn/app/routers/telemetry.py:391",
       "test_evidence": [],
       "write_operation": false
     },
@@ -8522,7 +8566,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1986",
+      "source": "basswiesn/app/routers/api.py:1993",
       "test_evidence": [],
       "write_operation": true
     },
@@ -8570,7 +8614,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:51",
+      "source": "basswiesn/app/routers/telemetry.py:63",
       "test_evidence": [
         "tests/test_remote_260.py"
       ],
@@ -8626,7 +8670,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1048",
+      "source": "basswiesn/app/routers/api.py:1055",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_settings_contract.py",
@@ -8676,7 +8720,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:730",
+      "source": "basswiesn/app/routers/research_state.py:758",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_pilot_namespace_315.py",
@@ -8745,7 +8789,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:689",
+      "source": "basswiesn/app/routers/research_state.py:717",
       "test_evidence": [
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -8802,7 +8846,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1063",
+      "source": "basswiesn/app/routers/api.py:1070",
       "test_evidence": [
         "tests/test_bugfix_251.py",
         "tests/test_latency_write_safety.py",
@@ -8862,7 +8906,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1141",
+      "source": "basswiesn/app/routers/api.py:1148",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_settings_contract.py",
@@ -8924,7 +8968,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1124",
+      "source": "basswiesn/app/routers/api.py:1131",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_settings_contract.py",
@@ -9033,7 +9077,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1345",
+      "source": "basswiesn/app/routers/api.py:1352",
       "test_evidence": [],
       "write_operation": true
     },
@@ -9085,7 +9129,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:395",
+      "source": "basswiesn/app/routers/telemetry.py:463",
       "test_evidence": [],
       "write_operation": true
     },
@@ -9345,7 +9389,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1313",
+      "source": "basswiesn/app/routers/api.py:1320",
       "test_evidence": [
         "tests/test_manual_radio_commands.py",
         "tests/test_phase4a_contracts.py"
@@ -9402,7 +9446,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1296",
+      "source": "basswiesn/app/routers/api.py:1303",
       "test_evidence": [
         "tests/test_device_settings.py",
         "tests/test_phase4a_contracts.py"
@@ -9463,7 +9507,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:688",
+      "source": "basswiesn/app/routers/stations_presets.py:690",
       "test_evidence": [
         "tests/test_lab_workbench.py",
         "tests/test_multiroom_router.py",
@@ -9516,7 +9560,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "StreamingResponse",
-      "source": "basswiesn/app/routers/api.py:276",
+      "source": "basswiesn/app/routers/api.py:283",
       "test_evidence": [
         "tests/test_high_impact_architecture.py",
         "tests/test_phase4b_hardening.py",
@@ -9573,7 +9617,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:311",
+      "source": "basswiesn/app/routers/telemetry.py:375",
       "test_evidence": [],
       "write_operation": true
     },
@@ -9721,7 +9765,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2350",
+      "source": "basswiesn/app/routers/api.py:2357",
       "test_evidence": [],
       "write_operation": true
     },
@@ -9823,7 +9867,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1361",
+      "source": "basswiesn/app/routers/api.py:1368",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_wireless_diagnostics_safety.py"
@@ -9881,7 +9925,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1393",
+      "source": "basswiesn/app/routers/api.py:1400",
       "test_evidence": [
         "tests/test_manual_radio_commands.py",
         "tests/test_phase4a_contracts.py"
@@ -9936,7 +9980,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1374",
+      "source": "basswiesn/app/routers/api.py:1381",
       "test_evidence": [
         "tests/test_key_backup_retention.py",
         "tests/test_phase4a_contracts.py",
@@ -9990,7 +10034,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1403",
+      "source": "basswiesn/app/routers/api.py:1410",
       "test_evidence": [],
       "write_operation": true
     },
@@ -10032,7 +10076,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:186",
+      "source": "basswiesn/app/routers/api.py:193",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -10081,7 +10125,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "StreamingResponse",
-      "source": "basswiesn/app/routers/api.py:287",
+      "source": "basswiesn/app/routers/api.py:294",
       "test_evidence": [],
       "write_operation": false
     },
@@ -10231,7 +10275,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/api.py:174",
+      "source": "basswiesn/app/routers/api.py:181",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -10279,7 +10323,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "HTMLResponse",
-      "source": "basswiesn/app/routers/api.py:181",
+      "source": "basswiesn/app/routers/api.py:188",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -10327,7 +10371,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:169",
+      "source": "basswiesn/app/routers/api.py:176",
       "test_evidence": [
         "tests/test_release_polish.py",
         "tests/test_token_boundary.py"
@@ -10708,6 +10752,7 @@
         "tests/test_artwork_webui_160.py",
         "tests/test_auth_credential_continuity.py",
         "tests/test_cli.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_config_lan.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_controls_browser_300.py",
@@ -10725,11 +10770,14 @@
         "tests/test_ingress_shared_budget.py",
         "tests/test_keepalive_circuit_breaker.py",
         "tests/test_key_backup_retention.py",
+        "tests/test_lab_workbench.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_local_test_expansion.py",
         "tests/test_manual_radio_commands.py",
         "tests/test_migration_failure_safety.py",
         "tests/test_migration_snapshots.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_outbound_protected_targets_160.py",
         "tests/test_phase3b_protected_access.py",
@@ -10740,6 +10788,7 @@
         "tests/test_preset_writer_failures.py",
         "tests/test_protected_webui_200.py",
         "tests/test_provider_framework_transport.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_scope_300.py",
         "tests/test_remote_browser_260.py",
@@ -10750,6 +10799,7 @@
         "tests/test_setup_optional_presentation.py",
         "tests/test_setup_rebuild_160.py",
         "tests/test_setup_rebuild_engine.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_ssh_preflight.py",
         "tests/test_translation_coverage_251.py",
         "tests/test_ui_navigation_300.py",
@@ -11426,6 +11476,7 @@
         "tests/test_maintenance_reboot.py",
         "tests/test_masterlog_setup_mode.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase3b_protected_access.py",
         "tests/test_phase4a_contracts.py",
@@ -11640,7 +11691,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1925",
+      "source": "basswiesn/app/routers/api.py:1932",
       "test_evidence": [],
       "write_operation": true
     },
@@ -12104,6 +12155,7 @@
         "tests/test_battery_diagnosis.py",
         "tests/test_browser_regressions_251.py",
         "tests/test_cloud_group_boundary.py",
+        "tests/test_connectivity_recovery_250.py",
         "tests/test_device_ingress.py",
         "tests/test_display_emulator.py",
         "tests/test_display_layout.py",
@@ -12199,6 +12251,7 @@
         "tests/test_latency_write_safety.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_manual_radio_browser.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_preset_browser_safety.py",
         "tests/test_preset_cloud.py",
         "tests/test_radio_patch_browser.py",
@@ -12410,6 +12463,7 @@
         "tests/test_radio_patch_policy.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_reboots_browser_265.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_artifact_300.py",
         "tests/test_release_hardening.py",
@@ -12498,7 +12552,8 @@
         "tests/test_lab_workbench.py",
         "tests/test_lab_workbench_browser.py",
         "tests/test_listening_stats_300.py",
-        "tests/test_listening_updates_browser_300.py"
+        "tests/test_listening_updates_browser_300.py",
+        "tests/test_reconnect_profile_evidence.py"
       ],
       "write_operation": false
     },
@@ -12683,6 +12738,7 @@
         "tests/test_airplay_pilot_runner_315.py",
         "tests/test_airplay_pilot_source_315.py",
         "tests/test_airplay_startup_315.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_database_package.py",
         "tests/test_device_ingress.py",
         "tests/test_direct_select_transaction.py",
@@ -12854,6 +12910,8 @@
         "tests/test_latency_write_safety.py",
         "tests/test_maintenance_reboot.py",
         "tests/test_maintenance_reboot_safety.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_offline_benchmark.py",
         "tests/test_persistent_ssh_transaction.py",
         "tests/test_phase3b_protected_access.py",
@@ -12951,6 +13009,7 @@
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_mobile_volume_repeat_prevention.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_play_history_robustness.py",
         "tests/test_playback_keepalive_research_160.py",
@@ -14932,7 +14991,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:1413",
+      "source": "basswiesn/app/routers/api.py:1420",
       "test_evidence": [
         "tests/test_confirmed_playback_state.py",
         "tests/test_controls_browser_300.py",
@@ -14989,7 +15048,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1485",
+      "source": "basswiesn/app/routers/api.py:1492",
       "test_evidence": [
         "tests/test_controls_browser_300.py",
         "tests/test_history_evidence_boundary.py",
@@ -15039,7 +15098,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1462",
+      "source": "basswiesn/app/routers/api.py:1469",
       "test_evidence": [
         "tests/test_controls_browser_300.py",
         "tests/test_history_evidence_boundary.py",
@@ -15091,7 +15150,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1475",
+      "source": "basswiesn/app/routers/api.py:1482",
       "test_evidence": [],
       "write_operation": true
     },
@@ -15133,7 +15192,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:2438",
+      "source": "basswiesn/app/routers/api.py:2445",
       "test_evidence": [
         "tests/test_database_package.py",
         "tests/test_preset_browser_safety.py",
@@ -15184,7 +15243,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2444",
+      "source": "basswiesn/app/routers/api.py:2451",
       "test_evidence": [
         "tests/test_preset_browser_safety.py",
         "tests/test_webui_smoke.py"
@@ -15248,7 +15307,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2467",
+      "source": "basswiesn/app/routers/api.py:2474",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py"
@@ -15299,7 +15358,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1170",
+      "source": "basswiesn/app/routers/stations_presets.py:1183",
       "test_evidence": [
         "tests/test_preset_apply_safety.py",
         "tests/test_webui_smoke.py"
@@ -15348,7 +15407,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/stations_presets.py:653",
+      "source": "basswiesn/app/routers/stations_presets.py:655",
       "test_evidence": [],
       "write_operation": false
     },
@@ -15449,7 +15508,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:761",
+      "source": "basswiesn/app/routers/stations_presets.py:763",
       "test_evidence": [
         "tests/test_preset_cloud.py",
         "tests/test_provider_observation_300.py"
@@ -15504,7 +15563,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1010",
+      "source": "basswiesn/app/routers/stations_presets.py:1019",
       "test_evidence": [
         "tests/test_preset_apply_safety.py"
       ],
@@ -15561,7 +15620,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1156",
+      "source": "basswiesn/app/routers/stations_presets.py:1169",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py"
@@ -15624,7 +15683,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1128",
+      "source": "basswiesn/app/routers/stations_presets.py:1137",
       "test_evidence": [
         "tests/test_preset_apply_safety.py",
         "tests/test_preset_cloud.py"
@@ -15901,6 +15960,7 @@
         "tests/test_maintenance_reboot.py",
         "tests/test_masterlog_setup_mode.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase3b_protected_access.py",
         "tests/test_phase4a_contracts.py",
@@ -16009,6 +16069,7 @@
         "tests/test_health_browser_safety.py",
         "tests/test_human_ui_160.py",
         "tests/test_lab_workbench.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
@@ -16105,6 +16166,7 @@
         "tests/test_key_backup_retention.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_local_test_expansion.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_network_edge_contract.py",
         "tests/test_network_properties.py",
         "tests/test_offline_benchmark.py",
@@ -16123,8 +16185,10 @@
         "tests/test_provider_framework_transport.py",
         "tests/test_provider_observation_300.py",
         "tests/test_release_runner_failure.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_research_runtime_integration_160.py",
         "tests/test_runtime_migration_probe.py",
+        "tests/test_service_runner.py",
         "tests/test_software_test_boundary.py",
         "tests/test_ssh_provenance.py",
         "tests/test_station_metadata.py",
@@ -16199,6 +16263,7 @@
         "tests/test_playback_keepalive_research_160.py",
         "tests/test_provider_framework.py",
         "tests/test_provider_framework_api.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_research_domain_persistence.py",
         "tests/test_research_runtime_integration_160.py",
         "tests/test_research_state_api_160.py",
@@ -16406,6 +16471,7 @@
         "tests/test_reboots_browser_265.py",
         "tests/test_request_observability.py",
         "tests/test_setup_rebuild_160.py",
+        "tests/test_standby_clock_evidence.py",
         "tests/test_update_host_preflight_300.py",
         "tests/test_update_installation_cutover_300.py",
         "tests/test_update_installer_300.py",
@@ -16545,6 +16611,8 @@
         "tests/test_monitor_available_memory.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_native_search_safety.py",
         "tests/test_network_action_preflight.py",
         "tests/test_network_safety_gate.py",
@@ -16594,6 +16662,7 @@
         "tests/test_remote_260.py",
         "tests/test_remote_browser_260.py",
         "tests/test_reporting_resilience_260.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -16940,6 +17009,7 @@
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_official_updates_300.py",
         "tests/test_orion.py",
         "tests/test_persistent_ssh_transaction.py",
@@ -16959,6 +17029,7 @@
         "tests/test_provider_framework.py",
         "tests/test_provider_framework_api.py",
         "tests/test_provider_framework_transport.py",
+        "tests/test_radio_network_capture_plan.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_reboots_browser_265.py",
         "tests/test_release_polish.py",
@@ -17059,12 +17130,14 @@
       "test_evidence": [
         "tests/test_airplay_runtime_browser_315.py",
         "tests/test_cli.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_controls_browser_300.py",
         "tests/test_database_package.py",
         "tests/test_device_readiness_300.py",
         "tests/test_dlna_browser_300.py",
         "tests/test_health_browser_safety.py",
+        "tests/test_high_impact_architecture.py",
         "tests/test_installation_readiness.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase4b_hardening.py",
@@ -17076,6 +17149,7 @@
         "tests/test_research_state_api_160.py",
         "tests/test_service_runner.py",
         "tests/test_setup_batch_jobs.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_st20_readiness_retry.py",
         "tests/test_update_artifact_staging_300.py",
         "tests/test_update_candidate_runtime_300.py"
@@ -19031,6 +19105,7 @@
         "tests/test_airplay_service_control_315.py",
         "tests/test_airplay_session_service_315.py",
         "tests/test_airplay_startup_315.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_device_ingress.py",
         "tests/test_device_ownership.py",
         "tests/test_device_transactions.py",
@@ -19119,6 +19194,7 @@
         "tests/test_preset_transactions_200.py",
         "tests/test_radio_patch_policy.py",
         "tests/test_recovery_profiles_setup.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_research_domain_persistence.py",
         "tests/test_retired_setup_reachability.py",
         "tests/test_setup_lease_safety.py",
@@ -19450,6 +19526,7 @@
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_official_updates_300.py",
         "tests/test_orion.py",
         "tests/test_persistent_ssh_transaction.py",
@@ -19469,6 +19546,7 @@
         "tests/test_provider_framework.py",
         "tests/test_provider_framework_api.py",
         "tests/test_provider_framework_transport.py",
+        "tests/test_radio_network_capture_plan.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_reboots_browser_265.py",
         "tests/test_release_polish.py",
@@ -19564,6 +19642,7 @@
       "test_evidence": [
         "tests/test_airplay_group_controller_315.py",
         "tests/test_diagnostic_io_isolation.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_protected_webui_200.py",
         "tests/test_setup_rebuild_engine.py"
       ],
@@ -19850,7 +19929,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/stations_presets.py:549",
+      "source": "basswiesn/app/routers/stations_presets.py:551",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_artwork_webui_160.py",
@@ -19859,6 +19938,7 @@
         "tests/test_bugfix_251.py",
         "tests/test_database_package.py",
         "tests/test_device_settings.py",
+        "tests/test_final_hardware_gate.py",
         "tests/test_high_impact_architecture.py",
         "tests/test_human_ui_160.py",
         "tests/test_internal_activation_streams.py",
@@ -19934,7 +20014,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:583",
+      "source": "basswiesn/app/routers/stations_presets.py:585",
       "test_evidence": [
         "tests/test_artwork_webui_160.py",
         "tests/test_authenticated_workflows.py",
@@ -19996,7 +20076,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "RedirectResponse",
-      "source": "basswiesn/app/routers/api.py:1768",
+      "source": "basswiesn/app/routers/api.py:1775",
       "test_evidence": [
         "tests/test_browser_regressions_251.py",
         "tests/test_bugfix_251.py"
@@ -20050,7 +20130,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:1677",
+      "source": "basswiesn/app/routers/api.py:1684",
       "test_evidence": [
         "tests/test_browser_regressions_251.py",
         "tests/test_offline_mode.py"
@@ -20105,7 +20185,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:626",
+      "source": "basswiesn/app/routers/stations_presets.py:628",
       "test_evidence": [
         "tests/test_phase4b_hardening.py"
       ],
@@ -20154,7 +20234,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:567",
+      "source": "basswiesn/app/routers/research_state.py:595",
       "test_evidence": [
         "tests/test_artwork_webui_160.py",
         "tests/test_bugfix_251.py"
@@ -20203,7 +20283,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "RedirectResponse",
-      "source": "basswiesn/app/routers/research_state.py:576",
+      "source": "basswiesn/app/routers/research_state.py:604",
       "test_evidence": [
         "tests/test_artwork_webui_160.py"
       ],
@@ -20256,7 +20336,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:560",
+      "source": "basswiesn/app/routers/stations_presets.py:562",
       "test_evidence": [],
       "write_operation": false
     },
@@ -20302,7 +20382,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1498",
+      "source": "basswiesn/app/routers/api.py:1505",
       "test_evidence": [
         "tests/test_lab_learning_302.py",
         "tests/test_listening_stats_300.py",
@@ -20392,7 +20472,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "StreamingResponse",
-      "source": "basswiesn/app/routers/api.py:247",
+      "source": "basswiesn/app/routers/api.py:254",
       "test_evidence": [
         "tests/test_release_hardening.py",
         "tests/test_token_boundary.py"
@@ -20723,13 +20803,15 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/telemetry.py:265",
+      "source": "basswiesn/app/routers/telemetry.py:319",
       "test_evidence": [
         "tests/test_database_package.py",
         "tests/test_diagnostic_io_isolation.py",
         "tests/test_human_ui_160.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_playback_keepalive_research_160.py",
         "tests/test_release_polish.py",
         "tests/test_release_security_boundaries.py",
@@ -20747,17 +20829,18 @@
       "automation_token_scope": null,
       "current_error_form": "FastAPI HTTPException detail oder handler-definierte JSON-Antwort",
       "database_change_possible": true,
-      "device_policy_required": false,
+      "device_policy_required": true,
       "documented_duplicate_reason": "",
       "expected_status_codes": [
         200,
+        400,
         401,
         403,
         503
       ],
       "future_authentication_required": true,
       "handler": "ingest_telemetry",
-      "hardware_contact_possible": false,
+      "hardware_contact_possible": true,
       "internal_readonly_attestation": false,
       "legacy_bose_compatibility_route": false,
       "legacy_manual_mount": false,
@@ -20768,7 +20851,7 @@
       "port": 1329,
       "provider_contact_possible": false,
       "publicity": "internal-management",
-      "purpose": "Management-Mutation oder vorbereitender Ablauf",
+      "purpose": "Geraete-, Hardware- oder Diagnoseablauf",
       "request_type": [
         {
           "annotation": "dict",
@@ -20781,8 +20864,9 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:293",
+      "source": "basswiesn/app/routers/telemetry.py:347",
       "test_evidence": [
+        "tests/test_native_log_analysis.py",
         "tests/test_webui_smoke.py"
       ],
       "write_operation": true
@@ -20825,9 +20909,10 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:282",
+      "source": "basswiesn/app/routers/telemetry.py:336",
       "test_evidence": [
         "tests/test_diagnostic_io_isolation.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_release_security_boundaries.py",
         "tests/test_webui_smoke.py"
       ],
@@ -21083,6 +21168,8 @@
         "tests/test_monitor_available_memory.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_native_search_safety.py",
         "tests/test_network_action_preflight.py",
         "tests/test_network_safety_gate.py",
@@ -21132,6 +21219,7 @@
         "tests/test_remote_260.py",
         "tests/test_remote_browser_260.py",
         "tests/test_reporting_resilience_260.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -22110,8 +22198,10 @@
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_manual_radio_commands.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_play_history_robustness.py",
+        "tests/test_playback_keepalive_research_160.py",
         "tests/test_provider_framework_api.py",
         "tests/test_reboots_browser_265.py",
         "tests/test_release_polish.py",
@@ -22808,11 +22898,13 @@
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:243",
       "test_evidence": [
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_config_rewrite.py",
         "tests/test_high_impact_architecture.py",
         "tests/test_preset_cloud.py",
         "tests/test_recovery_profiles_setup.py",
-        "tests/test_setup_batch_jobs.py"
+        "tests/test_setup_batch_jobs.py",
+        "tests/test_setup_rebuild_account_routing_200.py"
       ],
       "write_operation": false
     },
@@ -23417,7 +23509,7 @@
       "request_type": [],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:935",
+      "source": "basswiesn/app/main.py:931",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_admin_store.py",
@@ -23467,6 +23559,7 @@
         "tests/test_manual_radio_commands.py",
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_outbound_protected_targets_160.py",
         "tests/test_phase2_activation.py",
@@ -23484,10 +23577,12 @@
         "tests/test_preset_contract.py",
         "tests/test_preset_recovery_safety.py",
         "tests/test_preset_transactions_200.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_hardening.py",
         "tests/test_release_polish.py",
         "tests/test_remote_browser_260.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_request_observability.py",
         "tests/test_research_domain_descriptors.py",
         "tests/test_research_domain_persistence.py",
@@ -23555,7 +23650,7 @@
       ],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:939",
+      "source": "basswiesn/app/main.py:935",
       "test_evidence": [
         "tests/test_about_browser_300.py",
         "tests/test_admin_boundary.py",
@@ -23564,6 +23659,7 @@
         "tests/test_airplay_session_service_315.py",
         "tests/test_api_tokens.py",
         "tests/test_bugfix_251.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_migrations.py",
         "tests/test_device_offline_state.py",
@@ -23579,12 +23675,14 @@
         "tests/test_migration_failure_safety.py",
         "tests/test_migration_snapshots.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase4a_contracts.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
         "tests/test_preset_cloud.py",
         "tests/test_preset_writer_failures.py",
+        "tests/test_provider_observation_300.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_polish.py",
         "tests/test_request_observability.py",
@@ -23598,6 +23696,7 @@
         "tests/test_setup_lease_safety.py",
         "tests/test_setup_rebuild_160.py",
         "tests/test_setup_rebuild_browser_160.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_update_artifact_staging_300.py",
         "tests/test_update_candidate_runtime_300.py",
         "tests/test_update_host_executor_300.py",
@@ -23931,7 +24030,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:230",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -23965,7 +24067,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:233",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -23999,7 +24104,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:231",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": false
     },
     {
@@ -24033,7 +24141,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:232",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -24248,14 +24359,14 @@
       "automation_token_scope": null,
       "current_error_form": "Bose-kompatible XML/JSON-Antwort; Catch-all kann 200/204 liefern",
       "database_change_possible": false,
-      "device_policy_required": false,
+      "device_policy_required": true,
       "documented_duplicate_reason": "",
       "expected_status_codes": [
-        200
+        201
       ],
       "future_authentication_required": false,
       "handler": "streaming_device_recent",
-      "hardware_contact_possible": false,
+      "hardware_contact_possible": true,
       "internal_readonly_attestation": false,
       "legacy_bose_compatibility_route": true,
       "legacy_manual_mount": true,
@@ -24271,7 +24382,9 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:239",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py"
+      ],
       "write_operation": true
     },
     {
@@ -25038,6 +25151,8 @@
         "tests/test_monitor_available_memory.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_native_search_safety.py",
         "tests/test_network_action_preflight.py",
         "tests/test_network_safety_gate.py",
@@ -25087,6 +25202,7 @@
         "tests/test_remote_260.py",
         "tests/test_remote_browser_260.py",
         "tests/test_reporting_resilience_260.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -25322,7 +25438,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "FileResponse",
-      "source": "basswiesn/app/routers/research_state.py:221",
+      "source": "basswiesn/app/routers/research_state.py:249",
       "test_evidence": [],
       "write_operation": false
     },
@@ -26375,8 +26491,10 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:361",
-      "test_evidence": [],
+      "source": "basswiesn/app/routers/telemetry.py:425",
+      "test_evidence": [
+        "tests/test_native_capture_limits.py"
+      ],
       "write_operation": true
     },
     {
@@ -26625,7 +26743,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:2425",
+      "source": "basswiesn/app/routers/api.py:2432",
       "test_evidence": [
         "tests/test_database_package.py"
       ],
@@ -26673,7 +26791,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:804",
+      "source": "basswiesn/app/routers/research_state.py:832",
       "test_evidence": [
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_package.py",
@@ -26726,7 +26844,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:893",
+      "source": "basswiesn/app/routers/research_state.py:921",
       "test_evidence": [],
       "write_operation": true
     },
@@ -26772,7 +26890,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:545",
+      "source": "basswiesn/app/routers/research_state.py:573",
       "test_evidence": [],
       "write_operation": false
     },
@@ -26818,7 +26936,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "RedirectResponse",
-      "source": "basswiesn/app/routers/research_state.py:559",
+      "source": "basswiesn/app/routers/research_state.py:587",
       "test_evidence": [],
       "write_operation": false
     },
@@ -26918,7 +27036,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1352",
+      "source": "basswiesn/app/routers/api.py:1359",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27187,7 +27305,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:1102",
+      "source": "basswiesn/app/routers/research_state.py:1126",
       "test_evidence": [],
       "write_operation": false
     },
@@ -27238,7 +27356,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2324",
+      "source": "basswiesn/app/routers/api.py:2331",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27294,7 +27412,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2245",
+      "source": "basswiesn/app/routers/api.py:2252",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27349,7 +27467,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2189",
+      "source": "basswiesn/app/routers/api.py:2196",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27400,7 +27518,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2306",
+      "source": "basswiesn/app/routers/api.py:2313",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27500,7 +27618,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1866",
+      "source": "basswiesn/app/routers/api.py:1873",
       "test_evidence": [],
       "write_operation": false
     },
@@ -27550,7 +27668,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2270",
+      "source": "basswiesn/app/routers/api.py:2277",
       "test_evidence": [
         "tests/test_key_action_safety.py"
       ],
@@ -27598,7 +27716,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:36",
+      "source": "basswiesn/app/routers/telemetry.py:48",
       "test_evidence": [],
       "write_operation": false
     },
@@ -27648,7 +27766,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:43",
+      "source": "basswiesn/app/routers/telemetry.py:55",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27746,7 +27864,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2385",
+      "source": "basswiesn/app/routers/api.py:2392",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27797,7 +27915,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2409",
+      "source": "basswiesn/app/routers/api.py:2416",
       "test_evidence": [],
       "write_operation": true
     },
@@ -27893,7 +28011,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:409",
+      "source": "basswiesn/app/routers/research_state.py:437",
       "test_evidence": [
         "tests/test_airplay_bridge_300.py",
         "tests/test_airplay_display_session_315.py",
@@ -27921,6 +28039,7 @@
         "tests/test_health_browser_safety.py",
         "tests/test_human_ui_160.py",
         "tests/test_lab_workbench.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
@@ -27996,7 +28115,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:584",
+      "source": "basswiesn/app/routers/research_state.py:612",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_pilot_provider_315.py",
@@ -28055,7 +28174,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:664",
+      "source": "basswiesn/app/routers/research_state.py:692",
       "test_evidence": [],
       "write_operation": true
     },
@@ -28101,7 +28220,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:635",
+      "source": "basswiesn/app/routers/research_state.py:663",
       "test_evidence": [],
       "write_operation": false
     },
@@ -28151,7 +28270,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:649",
+      "source": "basswiesn/app/routers/research_state.py:677",
       "test_evidence": [],
       "write_operation": true
     },
@@ -28207,7 +28326,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:456",
+      "source": "basswiesn/app/routers/research_state.py:484",
       "test_evidence": [],
       "write_operation": true
     },
@@ -28305,10 +28424,11 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:321",
+      "source": "basswiesn/app/routers/research_state.py:349",
       "test_evidence": [
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_package.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_state_api_160.py",
         "tests/test_synthetic_24h_simulation.py"
@@ -28464,7 +28584,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1887",
+      "source": "basswiesn/app/routers/api.py:1894",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_power_action_safety.py",
@@ -28524,7 +28644,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:675",
+      "source": "basswiesn/app/routers/stations_presets.py:677",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py",
@@ -28578,7 +28698,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1830",
+      "source": "basswiesn/app/routers/api.py:1837",
       "test_evidence": [],
       "write_operation": true
     },
@@ -28628,7 +28748,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:359",
+      "source": "basswiesn/app/routers/research_state.py:387",
       "test_evidence": [
         "tests/test_cli.py",
         "tests/test_contract_quality_audit_160.py",
@@ -28735,8 +28855,9 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:341",
+      "source": "basswiesn/app/routers/telemetry.py:405",
       "test_evidence": [
+        "tests/test_native_capture_limits.py",
         "tests/test_persistent_ssh_transaction.py"
       ],
       "write_operation": true
@@ -28783,7 +28904,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:327",
+      "source": "basswiesn/app/routers/telemetry.py:391",
       "test_evidence": [],
       "write_operation": false
     },
@@ -28841,7 +28962,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1986",
+      "source": "basswiesn/app/routers/api.py:1993",
       "test_evidence": [],
       "write_operation": true
     },
@@ -28889,7 +29010,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:51",
+      "source": "basswiesn/app/routers/telemetry.py:63",
       "test_evidence": [
         "tests/test_remote_260.py"
       ],
@@ -28945,7 +29066,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1048",
+      "source": "basswiesn/app/routers/api.py:1055",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_settings_contract.py",
@@ -28995,7 +29116,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:730",
+      "source": "basswiesn/app/routers/research_state.py:758",
       "test_evidence": [
         "tests/test_airplay_display_session_315.py",
         "tests/test_airplay_pilot_namespace_315.py",
@@ -29064,7 +29185,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:689",
+      "source": "basswiesn/app/routers/research_state.py:717",
       "test_evidence": [
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -29121,7 +29242,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1063",
+      "source": "basswiesn/app/routers/api.py:1070",
       "test_evidence": [
         "tests/test_bugfix_251.py",
         "tests/test_latency_write_safety.py",
@@ -29181,7 +29302,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1141",
+      "source": "basswiesn/app/routers/api.py:1148",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_settings_contract.py",
@@ -29243,7 +29364,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1124",
+      "source": "basswiesn/app/routers/api.py:1131",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_settings_contract.py",
@@ -29352,7 +29473,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1345",
+      "source": "basswiesn/app/routers/api.py:1352",
       "test_evidence": [],
       "write_operation": true
     },
@@ -29404,7 +29525,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:395",
+      "source": "basswiesn/app/routers/telemetry.py:463",
       "test_evidence": [],
       "write_operation": true
     },
@@ -29664,7 +29785,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1313",
+      "source": "basswiesn/app/routers/api.py:1320",
       "test_evidence": [
         "tests/test_manual_radio_commands.py",
         "tests/test_phase4a_contracts.py"
@@ -29721,7 +29842,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1296",
+      "source": "basswiesn/app/routers/api.py:1303",
       "test_evidence": [
         "tests/test_device_settings.py",
         "tests/test_phase4a_contracts.py"
@@ -29782,7 +29903,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:688",
+      "source": "basswiesn/app/routers/stations_presets.py:690",
       "test_evidence": [
         "tests/test_lab_workbench.py",
         "tests/test_multiroom_router.py",
@@ -29835,7 +29956,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "StreamingResponse",
-      "source": "basswiesn/app/routers/api.py:276",
+      "source": "basswiesn/app/routers/api.py:283",
       "test_evidence": [
         "tests/test_high_impact_architecture.py",
         "tests/test_phase4b_hardening.py",
@@ -29892,7 +30013,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:311",
+      "source": "basswiesn/app/routers/telemetry.py:375",
       "test_evidence": [],
       "write_operation": true
     },
@@ -30040,7 +30161,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2350",
+      "source": "basswiesn/app/routers/api.py:2357",
       "test_evidence": [],
       "write_operation": true
     },
@@ -30142,7 +30263,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1361",
+      "source": "basswiesn/app/routers/api.py:1368",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_wireless_diagnostics_safety.py"
@@ -30200,7 +30321,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1393",
+      "source": "basswiesn/app/routers/api.py:1400",
       "test_evidence": [
         "tests/test_manual_radio_commands.py",
         "tests/test_phase4a_contracts.py"
@@ -30255,7 +30376,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1374",
+      "source": "basswiesn/app/routers/api.py:1381",
       "test_evidence": [
         "tests/test_key_backup_retention.py",
         "tests/test_phase4a_contracts.py",
@@ -30309,7 +30430,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1403",
+      "source": "basswiesn/app/routers/api.py:1410",
       "test_evidence": [],
       "write_operation": true
     },
@@ -30351,7 +30472,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:186",
+      "source": "basswiesn/app/routers/api.py:193",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -30400,7 +30521,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "StreamingResponse",
-      "source": "basswiesn/app/routers/api.py:287",
+      "source": "basswiesn/app/routers/api.py:294",
       "test_evidence": [],
       "write_operation": false
     },
@@ -30550,7 +30671,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "Response",
-      "source": "basswiesn/app/routers/api.py:174",
+      "source": "basswiesn/app/routers/api.py:181",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -30598,7 +30719,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "HTMLResponse",
-      "source": "basswiesn/app/routers/api.py:181",
+      "source": "basswiesn/app/routers/api.py:188",
       "test_evidence": [
         "tests/test_release_polish.py"
       ],
@@ -30646,7 +30767,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:169",
+      "source": "basswiesn/app/routers/api.py:176",
       "test_evidence": [
         "tests/test_release_polish.py",
         "tests/test_token_boundary.py"
@@ -31027,6 +31148,7 @@
         "tests/test_artwork_webui_160.py",
         "tests/test_auth_credential_continuity.py",
         "tests/test_cli.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_config_lan.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_controls_browser_300.py",
@@ -31044,11 +31166,14 @@
         "tests/test_ingress_shared_budget.py",
         "tests/test_keepalive_circuit_breaker.py",
         "tests/test_key_backup_retention.py",
+        "tests/test_lab_workbench.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_local_test_expansion.py",
         "tests/test_manual_radio_commands.py",
         "tests/test_migration_failure_safety.py",
         "tests/test_migration_snapshots.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_outbound_protected_targets_160.py",
         "tests/test_phase3b_protected_access.py",
@@ -31059,6 +31184,7 @@
         "tests/test_preset_writer_failures.py",
         "tests/test_protected_webui_200.py",
         "tests/test_provider_framework_transport.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_scope_300.py",
         "tests/test_remote_browser_260.py",
@@ -31069,6 +31195,7 @@
         "tests/test_setup_optional_presentation.py",
         "tests/test_setup_rebuild_160.py",
         "tests/test_setup_rebuild_engine.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_ssh_preflight.py",
         "tests/test_translation_coverage_251.py",
         "tests/test_ui_navigation_300.py",
@@ -31745,6 +31872,7 @@
         "tests/test_maintenance_reboot.py",
         "tests/test_masterlog_setup_mode.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase3b_protected_access.py",
         "tests/test_phase4a_contracts.py",
@@ -31959,7 +32087,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1925",
+      "source": "basswiesn/app/routers/api.py:1932",
       "test_evidence": [],
       "write_operation": true
     },
@@ -32423,6 +32551,7 @@
         "tests/test_battery_diagnosis.py",
         "tests/test_browser_regressions_251.py",
         "tests/test_cloud_group_boundary.py",
+        "tests/test_connectivity_recovery_250.py",
         "tests/test_device_ingress.py",
         "tests/test_display_emulator.py",
         "tests/test_display_layout.py",
@@ -32518,6 +32647,7 @@
         "tests/test_latency_write_safety.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_manual_radio_browser.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_preset_browser_safety.py",
         "tests/test_preset_cloud.py",
         "tests/test_radio_patch_browser.py",
@@ -32729,6 +32859,7 @@
         "tests/test_radio_patch_policy.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_reboots_browser_265.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_artifact_300.py",
         "tests/test_release_hardening.py",
@@ -32817,7 +32948,8 @@
         "tests/test_lab_workbench.py",
         "tests/test_lab_workbench_browser.py",
         "tests/test_listening_stats_300.py",
-        "tests/test_listening_updates_browser_300.py"
+        "tests/test_listening_updates_browser_300.py",
+        "tests/test_reconnect_profile_evidence.py"
       ],
       "write_operation": false
     },
@@ -33002,6 +33134,7 @@
         "tests/test_airplay_pilot_runner_315.py",
         "tests/test_airplay_pilot_source_315.py",
         "tests/test_airplay_startup_315.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_database_package.py",
         "tests/test_device_ingress.py",
         "tests/test_direct_select_transaction.py",
@@ -33173,6 +33306,8 @@
         "tests/test_latency_write_safety.py",
         "tests/test_maintenance_reboot.py",
         "tests/test_maintenance_reboot_safety.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_offline_benchmark.py",
         "tests/test_persistent_ssh_transaction.py",
         "tests/test_phase3b_protected_access.py",
@@ -33270,6 +33405,7 @@
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_mobile_volume_repeat_prevention.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_play_history_robustness.py",
         "tests/test_playback_keepalive_research_160.py",
@@ -35251,7 +35387,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:1413",
+      "source": "basswiesn/app/routers/api.py:1420",
       "test_evidence": [
         "tests/test_confirmed_playback_state.py",
         "tests/test_controls_browser_300.py",
@@ -35308,7 +35444,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1485",
+      "source": "basswiesn/app/routers/api.py:1492",
       "test_evidence": [
         "tests/test_controls_browser_300.py",
         "tests/test_history_evidence_boundary.py",
@@ -35358,7 +35494,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1462",
+      "source": "basswiesn/app/routers/api.py:1469",
       "test_evidence": [
         "tests/test_controls_browser_300.py",
         "tests/test_history_evidence_boundary.py",
@@ -35410,7 +35546,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1475",
+      "source": "basswiesn/app/routers/api.py:1482",
       "test_evidence": [],
       "write_operation": true
     },
@@ -35452,7 +35588,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:2438",
+      "source": "basswiesn/app/routers/api.py:2445",
       "test_evidence": [
         "tests/test_database_package.py",
         "tests/test_preset_browser_safety.py",
@@ -35503,7 +35639,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2444",
+      "source": "basswiesn/app/routers/api.py:2451",
       "test_evidence": [
         "tests/test_preset_browser_safety.py",
         "tests/test_webui_smoke.py"
@@ -35567,7 +35703,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:2467",
+      "source": "basswiesn/app/routers/api.py:2474",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py"
@@ -35618,7 +35754,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1170",
+      "source": "basswiesn/app/routers/stations_presets.py:1183",
       "test_evidence": [
         "tests/test_preset_apply_safety.py",
         "tests/test_webui_smoke.py"
@@ -35667,7 +35803,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/stations_presets.py:653",
+      "source": "basswiesn/app/routers/stations_presets.py:655",
       "test_evidence": [],
       "write_operation": false
     },
@@ -35768,7 +35904,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:761",
+      "source": "basswiesn/app/routers/stations_presets.py:763",
       "test_evidence": [
         "tests/test_preset_cloud.py",
         "tests/test_provider_observation_300.py"
@@ -35823,7 +35959,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1010",
+      "source": "basswiesn/app/routers/stations_presets.py:1019",
       "test_evidence": [
         "tests/test_preset_apply_safety.py"
       ],
@@ -35880,7 +36016,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1156",
+      "source": "basswiesn/app/routers/stations_presets.py:1169",
       "test_evidence": [
         "tests/test_phase4a_contracts.py",
         "tests/test_preset_recovery_safety.py"
@@ -35943,7 +36079,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:1128",
+      "source": "basswiesn/app/routers/stations_presets.py:1137",
       "test_evidence": [
         "tests/test_preset_apply_safety.py",
         "tests/test_preset_cloud.py"
@@ -36220,6 +36356,7 @@
         "tests/test_maintenance_reboot.py",
         "tests/test_masterlog_setup_mode.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase3b_protected_access.py",
         "tests/test_phase4a_contracts.py",
@@ -36328,6 +36465,7 @@
         "tests/test_health_browser_safety.py",
         "tests/test_human_ui_160.py",
         "tests/test_lab_workbench.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
@@ -36424,6 +36562,7 @@
         "tests/test_key_backup_retention.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_local_test_expansion.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_network_edge_contract.py",
         "tests/test_network_properties.py",
         "tests/test_offline_benchmark.py",
@@ -36442,8 +36581,10 @@
         "tests/test_provider_framework_transport.py",
         "tests/test_provider_observation_300.py",
         "tests/test_release_runner_failure.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_research_runtime_integration_160.py",
         "tests/test_runtime_migration_probe.py",
+        "tests/test_service_runner.py",
         "tests/test_software_test_boundary.py",
         "tests/test_ssh_provenance.py",
         "tests/test_station_metadata.py",
@@ -36518,6 +36659,7 @@
         "tests/test_playback_keepalive_research_160.py",
         "tests/test_provider_framework.py",
         "tests/test_provider_framework_api.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_research_domain_persistence.py",
         "tests/test_research_runtime_integration_160.py",
         "tests/test_research_state_api_160.py",
@@ -36725,6 +36867,7 @@
         "tests/test_reboots_browser_265.py",
         "tests/test_request_observability.py",
         "tests/test_setup_rebuild_160.py",
+        "tests/test_standby_clock_evidence.py",
         "tests/test_update_host_preflight_300.py",
         "tests/test_update_installation_cutover_300.py",
         "tests/test_update_installer_300.py",
@@ -36864,6 +37007,8 @@
         "tests/test_monitor_available_memory.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_native_search_safety.py",
         "tests/test_network_action_preflight.py",
         "tests/test_network_safety_gate.py",
@@ -36913,6 +37058,7 @@
         "tests/test_remote_260.py",
         "tests/test_remote_browser_260.py",
         "tests/test_reporting_resilience_260.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -37259,6 +37405,7 @@
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_official_updates_300.py",
         "tests/test_orion.py",
         "tests/test_persistent_ssh_transaction.py",
@@ -37278,6 +37425,7 @@
         "tests/test_provider_framework.py",
         "tests/test_provider_framework_api.py",
         "tests/test_provider_framework_transport.py",
+        "tests/test_radio_network_capture_plan.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_reboots_browser_265.py",
         "tests/test_release_polish.py",
@@ -37378,12 +37526,14 @@
       "test_evidence": [
         "tests/test_airplay_runtime_browser_315.py",
         "tests/test_cli.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_controls_browser_300.py",
         "tests/test_database_package.py",
         "tests/test_device_readiness_300.py",
         "tests/test_dlna_browser_300.py",
         "tests/test_health_browser_safety.py",
+        "tests/test_high_impact_architecture.py",
         "tests/test_installation_readiness.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase4b_hardening.py",
@@ -37395,6 +37545,7 @@
         "tests/test_research_state_api_160.py",
         "tests/test_service_runner.py",
         "tests/test_setup_batch_jobs.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_st20_readiness_retry.py",
         "tests/test_update_artifact_staging_300.py",
         "tests/test_update_candidate_runtime_300.py"
@@ -39350,6 +39501,7 @@
         "tests/test_airplay_service_control_315.py",
         "tests/test_airplay_session_service_315.py",
         "tests/test_airplay_startup_315.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_device_ingress.py",
         "tests/test_device_ownership.py",
         "tests/test_device_transactions.py",
@@ -39438,6 +39590,7 @@
         "tests/test_preset_transactions_200.py",
         "tests/test_radio_patch_policy.py",
         "tests/test_recovery_profiles_setup.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_research_domain_persistence.py",
         "tests/test_retired_setup_reachability.py",
         "tests/test_setup_lease_safety.py",
@@ -39769,6 +39922,7 @@
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_official_updates_300.py",
         "tests/test_orion.py",
         "tests/test_persistent_ssh_transaction.py",
@@ -39788,6 +39942,7 @@
         "tests/test_provider_framework.py",
         "tests/test_provider_framework_api.py",
         "tests/test_provider_framework_transport.py",
+        "tests/test_radio_network_capture_plan.py",
         "tests/test_radio_reboots_265.py",
         "tests/test_reboots_browser_265.py",
         "tests/test_release_polish.py",
@@ -39883,6 +40038,7 @@
       "test_evidence": [
         "tests/test_airplay_group_controller_315.py",
         "tests/test_diagnostic_io_isolation.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_protected_webui_200.py",
         "tests/test_setup_rebuild_engine.py"
       ],
@@ -40169,7 +40325,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/stations_presets.py:549",
+      "source": "basswiesn/app/routers/stations_presets.py:551",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_artwork_webui_160.py",
@@ -40178,6 +40334,7 @@
         "tests/test_bugfix_251.py",
         "tests/test_database_package.py",
         "tests/test_device_settings.py",
+        "tests/test_final_hardware_gate.py",
         "tests/test_high_impact_architecture.py",
         "tests/test_human_ui_160.py",
         "tests/test_internal_activation_streams.py",
@@ -40253,7 +40410,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:583",
+      "source": "basswiesn/app/routers/stations_presets.py:585",
       "test_evidence": [
         "tests/test_artwork_webui_160.py",
         "tests/test_authenticated_workflows.py",
@@ -40315,7 +40472,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "RedirectResponse",
-      "source": "basswiesn/app/routers/api.py:1768",
+      "source": "basswiesn/app/routers/api.py:1775",
       "test_evidence": [
         "tests/test_browser_regressions_251.py",
         "tests/test_bugfix_251.py"
@@ -40369,7 +40526,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/api.py:1677",
+      "source": "basswiesn/app/routers/api.py:1684",
       "test_evidence": [
         "tests/test_browser_regressions_251.py",
         "tests/test_offline_mode.py"
@@ -40424,7 +40581,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:626",
+      "source": "basswiesn/app/routers/stations_presets.py:628",
       "test_evidence": [
         "tests/test_phase4b_hardening.py"
       ],
@@ -40473,7 +40630,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict[str, Any]",
-      "source": "basswiesn/app/routers/research_state.py:567",
+      "source": "basswiesn/app/routers/research_state.py:595",
       "test_evidence": [
         "tests/test_artwork_webui_160.py",
         "tests/test_bugfix_251.py"
@@ -40522,7 +40679,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "RedirectResponse",
-      "source": "basswiesn/app/routers/research_state.py:576",
+      "source": "basswiesn/app/routers/research_state.py:604",
       "test_evidence": [
         "tests/test_artwork_webui_160.py"
       ],
@@ -40575,7 +40732,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/stations_presets.py:560",
+      "source": "basswiesn/app/routers/stations_presets.py:562",
       "test_evidence": [],
       "write_operation": false
     },
@@ -40621,7 +40778,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/api.py:1498",
+      "source": "basswiesn/app/routers/api.py:1505",
       "test_evidence": [
         "tests/test_lab_learning_302.py",
         "tests/test_listening_stats_300.py",
@@ -40711,7 +40868,7 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "StreamingResponse",
-      "source": "basswiesn/app/routers/api.py:247",
+      "source": "basswiesn/app/routers/api.py:254",
       "test_evidence": [
         "tests/test_release_hardening.py",
         "tests/test_token_boundary.py"
@@ -41042,13 +41199,15 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "list[dict]",
-      "source": "basswiesn/app/routers/telemetry.py:265",
+      "source": "basswiesn/app/routers/telemetry.py:319",
       "test_evidence": [
         "tests/test_database_package.py",
         "tests/test_diagnostic_io_isolation.py",
         "tests/test_human_ui_160.py",
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_mobile_release.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_playback_keepalive_research_160.py",
         "tests/test_release_polish.py",
         "tests/test_release_security_boundaries.py",
@@ -41066,17 +41225,18 @@
       "automation_token_scope": null,
       "current_error_form": "FastAPI HTTPException detail oder handler-definierte JSON-Antwort",
       "database_change_possible": true,
-      "device_policy_required": false,
+      "device_policy_required": true,
       "documented_duplicate_reason": "",
       "expected_status_codes": [
         200,
+        400,
         401,
         403,
         503
       ],
       "future_authentication_required": true,
       "handler": "ingest_telemetry",
-      "hardware_contact_possible": false,
+      "hardware_contact_possible": true,
       "internal_readonly_attestation": false,
       "legacy_bose_compatibility_route": false,
       "legacy_manual_mount": false,
@@ -41087,7 +41247,7 @@
       "port": 1328,
       "provider_contact_possible": false,
       "publicity": "internal-management",
-      "purpose": "Management-Mutation oder vorbereitender Ablauf",
+      "purpose": "Geraete-, Hardware- oder Diagnoseablauf",
       "request_type": [
         {
           "annotation": "dict",
@@ -41100,8 +41260,9 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:293",
+      "source": "basswiesn/app/routers/telemetry.py:347",
       "test_evidence": [
+        "tests/test_native_log_analysis.py",
         "tests/test_webui_smoke.py"
       ],
       "write_operation": true
@@ -41144,9 +41305,10 @@
       ],
       "required_mode_access": "ADMIN_SESSION",
       "response_type": "dict",
-      "source": "basswiesn/app/routers/telemetry.py:282",
+      "source": "basswiesn/app/routers/telemetry.py:336",
       "test_evidence": [
         "tests/test_diagnostic_io_isolation.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_release_security_boundaries.py",
         "tests/test_webui_smoke.py"
       ],
@@ -41402,6 +41564,8 @@
         "tests/test_monitor_available_memory.py",
         "tests/test_multiroom_router.py",
         "tests/test_multiroom_volume_defaults.py",
+        "tests/test_native_capture_limits.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_native_search_safety.py",
         "tests/test_network_action_preflight.py",
         "tests/test_network_safety_gate.py",
@@ -41451,6 +41615,7 @@
         "tests/test_remote_260.py",
         "tests/test_remote_browser_260.py",
         "tests/test_reporting_resilience_260.py",
+        "tests/test_request_log_privacy.py",
         "tests/test_request_observability.py",
         "tests/test_research_contracts_160.py",
         "tests/test_research_domain_persistence.py",
@@ -42429,8 +42594,10 @@
         "tests/test_live_radio_reconnect_260.py",
         "tests/test_manual_radio_commands.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_play_history_robustness.py",
+        "tests/test_playback_keepalive_research_160.py",
         "tests/test_provider_framework_api.py",
         "tests/test_reboots_browser_265.py",
         "tests/test_release_polish.py",
@@ -43127,11 +43294,13 @@
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:243",
       "test_evidence": [
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_config_rewrite.py",
         "tests/test_high_impact_architecture.py",
         "tests/test_preset_cloud.py",
         "tests/test_recovery_profiles_setup.py",
-        "tests/test_setup_batch_jobs.py"
+        "tests/test_setup_batch_jobs.py",
+        "tests/test_setup_rebuild_account_routing_200.py"
       ],
       "write_operation": false
     },
@@ -43736,7 +43905,7 @@
       "request_type": [],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:935",
+      "source": "basswiesn/app/main.py:931",
       "test_evidence": [
         "tests/test_admin_boundary.py",
         "tests/test_admin_store.py",
@@ -43786,6 +43955,7 @@
         "tests/test_manual_radio_commands.py",
         "tests/test_mobile_release.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_orion.py",
         "tests/test_outbound_protected_targets_160.py",
         "tests/test_phase2_activation.py",
@@ -43803,10 +43973,12 @@
         "tests/test_preset_contract.py",
         "tests/test_preset_recovery_safety.py",
         "tests/test_preset_transactions_200.py",
+        "tests/test_reconnect_profile_evidence.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_hardening.py",
         "tests/test_release_polish.py",
         "tests/test_remote_browser_260.py",
+        "tests/test_reporting_resilience_260.py",
         "tests/test_request_observability.py",
         "tests/test_research_domain_descriptors.py",
         "tests/test_research_domain_persistence.py",
@@ -43874,7 +44046,7 @@
       ],
       "required_mode_access": "PUBLIC_MINIMAL_HEALTH",
       "response_type": "handler-defined JSON",
-      "source": "basswiesn/app/main.py:939",
+      "source": "basswiesn/app/main.py:935",
       "test_evidence": [
         "tests/test_about_browser_300.py",
         "tests/test_admin_boundary.py",
@@ -43883,6 +44055,7 @@
         "tests/test_airplay_session_service_315.py",
         "tests/test_api_tokens.py",
         "tests/test_bugfix_251.py",
+        "tests/test_cli17000_route_write_safety.py",
         "tests/test_contract_quality_audit_160.py",
         "tests/test_database_migrations.py",
         "tests/test_device_offline_state.py",
@@ -43898,12 +44071,14 @@
         "tests/test_migration_failure_safety.py",
         "tests/test_migration_snapshots.py",
         "tests/test_multiroom_router.py",
+        "tests/test_native_log_analysis.py",
         "tests/test_passive_system_health.py",
         "tests/test_phase4a_contracts.py",
         "tests/test_phase4b_hardening.py",
         "tests/test_playback_clock_260.py",
         "tests/test_preset_cloud.py",
         "tests/test_preset_writer_failures.py",
+        "tests/test_provider_observation_300.py",
         "tests/test_recovery_profiles_setup.py",
         "tests/test_release_polish.py",
         "tests/test_request_observability.py",
@@ -43917,6 +44092,7 @@
         "tests/test_setup_lease_safety.py",
         "tests/test_setup_rebuild_160.py",
         "tests/test_setup_rebuild_browser_160.py",
+        "tests/test_setup_rebuild_reboot_cycle_200.py",
         "tests/test_update_artifact_staging_300.py",
         "tests/test_update_candidate_runtime_300.py",
         "tests/test_update_host_executor_300.py",
@@ -44250,7 +44426,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:230",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -44284,7 +44463,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:233",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -44318,7 +44500,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:231",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": false
     },
     {
@@ -44352,7 +44537,10 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:232",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py",
+        "tests/test_request_log_privacy.py"
+      ],
       "write_operation": true
     },
     {
@@ -44567,14 +44755,14 @@
       "automation_token_scope": null,
       "current_error_form": "Bose-kompatible XML/JSON-Antwort; Catch-all kann 200/204 liefern",
       "database_change_possible": false,
-      "device_policy_required": false,
+      "device_policy_required": true,
       "documented_duplicate_reason": "",
       "expected_status_codes": [
-        200
+        201
       ],
       "future_authentication_required": false,
       "handler": "streaming_device_recent",
-      "hardware_contact_possible": false,
+      "hardware_contact_possible": true,
       "internal_readonly_attestation": false,
       "legacy_bose_compatibility_route": true,
       "legacy_manual_mount": true,
@@ -44590,7 +44778,9 @@
       "required_mode_access": "DEVICE_CONTRACT",
       "response_type": "handler-defined JSON",
       "source": "basswiesn/app/main.py:239",
-      "test_evidence": [],
+      "test_evidence": [
+        "tests/test_preset_cloud.py"
+      ],
       "write_operation": true
     },
     {

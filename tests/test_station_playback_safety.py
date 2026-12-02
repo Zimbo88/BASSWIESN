@@ -143,6 +143,37 @@ def test_lost_select_reply_has_no_cleanup_or_fallback_writes(rig):
     assert [path for path, _ in rig.posts] == ["/select"]
 
 
+def test_default_readback_spans_both_ack_phases_without_repeating_select(rig):
+    """A late valid state is observed beyond the old exact ten-second edge."""
+    selected = False
+    post_select_reads = 0
+    rig.respond_with = (
+        f'<nowPlaying source="LOCAL_INTERNET_RADIO">'
+        f'<ContentItem source="LOCAL_INTERNET_RADIO" location="{LOCATION}"/>'
+        "</nowPlaying>"
+    )
+
+    def mark_selected():
+        nonlocal selected
+        selected = True
+
+    def settle_after_both_ack_windows(path):
+        nonlocal post_select_reads
+        if selected and path == "/now_playing":
+            post_select_reads += 1
+            if post_select_reads == 22:
+                rig.raw[path] = now("LOCAL_INTERNET_RADIO", "PLAY_STATE", LOCATION)
+
+    rig.after_write = mark_selected
+    rig.after_read = settle_after_both_ack_windows
+
+    result = run(rig)
+
+    assert result.get("verified") is True, result
+    assert post_select_reads == 22
+    assert [path for path, _ in rig.posts] == ["/select"]
+
+
 def test_unconfirmed_volume_is_not_repeated(rig):
     rig.raw["/now_playing"] = now("AUX", "STOP_STATE")
     rig.ignore_volume = True

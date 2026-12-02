@@ -7,9 +7,40 @@ import pytest
 from basswiesn.app import db as app_db
 from basswiesn.app.models import RequestLog
 from basswiesn.app.services import diagnostics
+from basswiesn.app.core.request_context import diagnostic_host
+from basswiesn.app.main import create_cloud_app
+from basswiesn.app.models import DiagnosticEvent
+from fastapi.testclient import TestClient
 
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(("header", "logged"), [
+    ("", ""), ("Example.Invalid:1516", "example.invalid"), ("[::1]:1516", "::1"),
+    ("user@private.invalid", "<invalid>"), ("example.invalid?data=opaque", "<invalid>"),
+    ("https://private.invalid", "<invalid>"), ("a" * 262, "<invalid>"),
+])
+def test_diagnostic_host_preserves_only_routing_names(header, logged):
+    assert diagnostic_host(header) == logged
+
+
+def test_cloud_requests_keep_route_status_not_opaque_target_headers_or_body(tmp_path):
+    canary = "opaque-fixture-identifier"
+    headers = {"Referer": f"https://example.invalid/?data={canary}", "User-Agent": canary}
+    with TestClient(create_cloud_app()) as client:
+        known = client.put(f"/streaming/account/{canary}/device/{canary}?data={canary}",
+                           headers=headers, content=f"<location>{canary}</location>")
+        unknown = client.post(f"/unknown/{canary}?data={canary}", headers=headers, content=canary)
+    assert known.status_code == 200
+    assert unknown.status_code == 501
+    with app_db.SessionLocal() as db:
+        rows = db.query(RequestLog).all()
+        assert {row.path for row in rows} >= {"/streaming/account/{account_id}/device/{device_id}", "/{path:path}"}
+        records = [(row.path, row.body, row.host) for row in rows]
+        events = [row.evidence_json for row in db.query(DiagnosticEvent)]
+    assert canary not in json.dumps([records, events])
+    assert canary not in (tmp_path / "logs" / "master.log").read_text()
 
 
 @pytest.mark.parametrize("body", [

@@ -19,6 +19,7 @@ def test_redaction_covers_generic_secret_json_and_headers():
         assert "omitted" in observer.redact(raw)
     assert observer.redact("https://example.invalid/audio?k=hidden") == "https://example.invalid/audio?[query omitted]"
     assert "hidden" not in observer.redact("https://user:hidden@example.invalid/audio")
+    assert observer.redact('INFO: test - "GET /account/opaque/station?data=encoded HTTP/1.1" 200 OK') == "[HTTP access line omitted]"
 
 
 def test_rotation_integrity_private_permissions_and_unrelated_files(tmp_path, monkeypatch):
@@ -81,4 +82,6 @@ def test_host_process_sample_has_no_command_lines_or_environment(tmp_path):
     (proc/"123"/"environ").write_text("private")
     sample=observer.host_sample(proc_root=proc,sys_root=tmp_path/"sys")
     assert sample["memory_kib"]["MemAvailable"]==1234
+    assert sample["memory_status"]["basis"] == "MemAvailable"
+    assert sample["memory_status"]["status"] == "critical"
     assert sample["processes"]==[{"Name":"python3", "Pid":"123", "VmRSS":"500 kB"}]

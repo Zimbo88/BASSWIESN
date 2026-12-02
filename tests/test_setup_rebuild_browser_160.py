@@ -226,6 +226,9 @@ def test_fresh_database_discovery_requires_visible_user_action_before_setup_popu
             assert path == "/info"
             return info_xml
 
+    # A configured host is realistic on installations where the browser is
+    # reached via loopback; the scan transport is still mocked below.
+    monkeypatch.setenv("BASSWIESN_LAN_HOST", "192.0.2.10")
     monkeypatch.setenv("BASSWIESN_TEST_MODE", "true")
     config.get_settings.cache_clear()
     monkeypatch.setattr(
@@ -261,12 +264,17 @@ def test_fresh_database_discovery_requires_visible_user_action_before_setup_popu
             expect(page.locator("#setup-rebuild-discover")).to_be_visible()
             assert discovery_calls == []
 
+            # Loopback-only test runners have no real LAN fallback. Choose
+            # the visible test-mode server target like a user on a multi-LAN host.
+            page.locator("#setup-rebuild-host").select_option("192.0.2.10")
+            assert discovery_calls == []
             page.locator("#setup-rebuild-discover").click()
             expect(page.locator("#setup-rebuild-discovery-status")).to_contain_text(
                 "1 von 1",
                 timeout=10_000,
             )
             assert len(discovery_calls) == 1
+            assert discovery_calls[0]["cidr"] == "192.0.2.0/24"
             assert discovery_calls[0]["timeout"] == 0.7
             assert discovery_calls[0]["concurrency"] == 64
 

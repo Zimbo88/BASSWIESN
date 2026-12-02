@@ -84,6 +84,9 @@ def rig(monkeypatch):
         return radio
 
     monkeypatch.setattr(api, "SoundTouchClient", factory)
+    async def no_wait(_seconds):
+        return None
+    monkeypatch.setattr(selection.asyncio, "sleep", no_wait)
     with TestClient(create_web_app(background_tasks=False), raise_server_exceptions=False) as client:
         yield radio, client
 
@@ -148,6 +151,48 @@ def test_lost_post_reply_reconciles_without_replay(rig):
     response = select(client)
     assert response.status_code == 200, response.text
     assert response.json()["transport_uncertain"] is True
+    assert len(radio.writes) == 1
+
+
+@pytest.mark.parametrize("transition", ["invalid_source", "local_source_without_content"])
+def test_delayed_activation_beyond_old_single_snapshot_never_replays_select(rig, transition):
+    radio, client = rig
+    original = radio.post_xml
+    post_select_reads = 0
+
+    async def delayed_select(path, xml):
+        radio.ignore = True
+        result = await original(path, xml)
+        invalid_source = (
+            f'<nowPlaying deviceID="{ID}" source="INVALID_SOURCE">'
+            '<ContentItem source="INVALID_SOURCE"/>'
+            "</nowPlaying>"
+        )
+        radio.now = invalid_source if transition == "invalid_source" else (
+            f'<nowPlaying deviceID="{ID}" source="LOCAL_INTERNET_RADIO"/>'
+        )
+        return result
+
+    def settle(path):
+        nonlocal post_select_reads
+        if radio.writes and path == "/now_playing":
+            post_select_reads += 1
+            if post_select_reads == 22:
+                radio.now = (
+                    f'<nowPlaying deviceID="{ID}" source="LOCAL_INTERNET_RADIO">'
+                    f'<ContentItem source="LOCAL_INTERNET_RADIO" sourceAccount="" '
+                    f'location="{STREAM}" type="stationurl"/>'
+                    "<playStatus>PLAY_STATE</playStatus></nowPlaying>"
+                )
+
+    radio.post_xml = delayed_select
+    radio.after_read = settle
+
+    response = select(client)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["verified"] is True
+    assert post_select_reads >= 22
     assert len(radio.writes) == 1
 
 

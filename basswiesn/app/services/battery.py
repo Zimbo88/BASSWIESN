@@ -1,11 +1,18 @@
 import re
 import xml.etree.ElementTree as ET
 
+from basswiesn.app.core.xml_safety import parse_xml
+
 
 def _bool(value: str | None) -> bool | None:
     if value is None or value == "":
         return None
-    return value.strip().lower() in {"true", "1", "yes", "on"}
+    normalized = value.strip().lower()
+    if normalized in {"true", "1", "yes", "on"}:
+        return True
+    if normalized in {"false", "0", "no", "off"}:
+        return False
+    return None
 
 
 def _number(pattern: str, text: str) -> float | None:
@@ -24,9 +31,11 @@ def battery_bucket(percent: int | None) -> int | None:
 
 def parse_power_management(xml_text: str) -> dict:
     try:
-        root = ET.fromstring(xml_text or "")
+        root = parse_xml(xml_text or "")
     except ET.ParseError:
-        return {"parse_error": "invalid powerManagement XML", "raw": xml_text}
+        # A diagnostic response must never echo attacker-controlled XML, DTDs,
+        # local paths or a possibly very large malformed payload.
+        return {"parse_error": "invalid or unsafe powerManagement XML"}
     battery = root.find(".//battery")
     percent_text = battery.findtext("percentCharge", "") if battery is not None else ""
     try:
@@ -54,6 +63,7 @@ def parse_battery_cli(text: str) -> dict:
     manufacturer = re.search(r"Manufacturer name:\s*([^\r\n]+)", text, re.IGNORECASE)
     dc_present = re.search(r"DC present;\s*(true|false)", text, re.IGNORECASE)
     percent = int(round(relative)) if relative is not None else None
+    charger_enabled = charger.group(1).lower() == "on" if charger else None
     return {
         "dc_present": _bool(dc_present.group(1)) if dc_present else None,
         "voltage_v": _number(r"Battery voltage:\s*([+-]?[0-9.]+)\s*V", text),
@@ -68,9 +78,86 @@ def parse_battery_cli(text: str) -> dict:
         "relative_state_of_charge_exact": relative,
         "level_bucket": battery_bucket(percent),
         "fault_code": fault.group(1) if fault else "",
-        "charger_on": charger.group(1).lower() == "on" if charger else None,
+        # The retained Portable captures prove this is the charger-enable
+        # signal.  It can remain "on" while DC is absent and the pack is
+        # discharging, so it must not be treated as external-power evidence.
+        "charger_enabled": charger_enabled,
+        "charger_on": charger_enabled,
         "manufacturer": manufacturer.group(1).strip() if manufacturer else "",
     }
+
+
+def _power_input_evidence(http: dict, cli: dict) -> dict:
+    """Reconcile independent, read-only power-source observations.
+
+    ``ba p`` directly reports DC presence while ``runningOnBattery`` is the
+    public HTTP mirror.  Retained Sideboard captures contain both matching
+    states.  A mismatch is intentionally surfaced as CONFLICT rather than
+    resolved by guessing which observation is stale.
+    """
+
+    dc_present = cli.get("dc_present")
+    running_on_battery = http.get("running_on_battery")
+    http_external = None if running_on_battery is None else not running_on_battery
+    if dc_present is not None and http_external is not None:
+        if dc_present != http_external:
+            return {
+                "status": "CONFLICT",
+                "external_power_present": None,
+                "sources_match": False,
+                "evidence": ["cli17000.ba_p", "http.powerManagement.runningOnBattery"],
+            }
+        return {
+            "status": "EXTERNAL_POWER" if dc_present else "BATTERY",
+            "external_power_present": dc_present,
+            "sources_match": True,
+            "evidence": ["cli17000.ba_p", "http.powerManagement.runningOnBattery"],
+        }
+    if dc_present is not None:
+        return {
+            "status": "EXTERNAL_POWER" if dc_present else "BATTERY",
+            "external_power_present": dc_present,
+            "sources_match": None,
+            "evidence": ["cli17000.ba_p"],
+        }
+    if http_external is not None:
+        return {
+            "status": "EXTERNAL_POWER" if http_external else "BATTERY",
+            "external_power_present": http_external,
+            "sources_match": None,
+            "evidence": ["http.powerManagement.runningOnBattery"],
+        }
+    return {
+        "status": "UNKNOWN",
+        "external_power_present": None,
+        "sources_match": None,
+        "evidence": [],
+    }
+
+
+def _charging_evidence(cli: dict, power_input: dict) -> bool | None:
+    """Return only an evidence-backed charge direction.
+
+    Charger enable alone is not enough: it was observed enabled with DC absent,
+    negative current and an explicit Discharging status.  Unknown combinations
+    stay unknown instead of becoming a false positive.
+    """
+
+    external_power = power_input.get("external_power_present")
+    status = str(cli.get("status_raw") or "").lower()
+    current = cli.get("current_a")
+    if external_power is False or "discharging" in status:
+        return False
+    if external_power is not True:
+        return None
+    if re.search(r"(?:^|[;\s-])charging(?:[;\s]|$)", status):
+        return True
+    if isinstance(current, (int, float)):
+        if current > 0.01:
+            return True
+        if current < -0.01:
+            return False
+    return None
 
 
 def battery_state(power_xml: str, cli_text: str = "") -> dict:
@@ -79,14 +166,18 @@ def battery_state(power_xml: str, cli_text: str = "") -> dict:
     cli_percent = cli.get("relative_state_of_charge")
     http_percent = http.get("percent_charge")
     effective_percent = cli_percent if cli_percent is not None else http_percent
-    charger_on = cli.get("charger_on")
-    running = http.get("running_on_battery")
-    charging = bool(charger_on and running is False and effective_percent is not None and effective_percent < 100)
+    power_input = _power_input_evidence(http, cli)
+    charging = _charging_evidence(cli, power_input)
     return {
         **http,
         "percent_charge": effective_percent,
         "level_bucket": battery_bucket(effective_percent),
         "charging": charging,
+        "charger_enabled": cli.get("charger_enabled"),
+        "power_input": power_input,
+        # No retained transition contains a voltage-collapse/reboot signature,
+        # and the static strings alone cannot prove a brownout threshold.
+        "brownout_evidence": "NOT_ESTABLISHED",
         "source_of_truth": "cli17000.ba8" if cli_percent is not None else "http.powerManagement",
         "http": http,
         "cli17000": cli,

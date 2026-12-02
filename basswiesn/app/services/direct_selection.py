@@ -33,6 +33,13 @@ class SelectionError(Exception):
         super().__init__(str(result["code"]))
 
 
+# Source deactivation and activation each have an observed five-second
+# firmware ACK timer.  Direct selection therefore observes for both phases
+# plus scheduler/HTTP margin, without ever replaying /select.
+DIRECT_SELECTION_READBACK_ATTEMPTS = 24
+DIRECT_SELECTION_READBACK_INTERVAL_SECONDS = 0.5
+
+
 def _root(xml: str, tag: str, identity: str = "") -> ET.Element:
     if not xml or len(xml.encode()) > 131072:
         raise ValueError("missing or excessive XML")
@@ -126,7 +133,11 @@ def _source_ready(xml: str, identity: str, desired: Selection) -> None:
 async def select_direct(
     db: Session, device: Device, xml: str, *, client_factory: ClientFactory,
     guard: Callable[[Session, Device], None], expected_previous: object = None,
+    readback_attempts: int = DIRECT_SELECTION_READBACK_ATTEMPTS,
+    readback_interval: float = DIRECT_SELECTION_READBACK_INTERVAL_SECONDS,
 ) -> dict[str, Any]:
+    if readback_attempts <= 0 or readback_interval < 0:
+        raise ValueError("invalid readback policy")
     result: dict[str, Any] = {
         "job_id": f"direct-select-{uuid4().hex}", "device_id": device.device_id,
         "target": device.ip_address, "dry_run": False, "path": "/select",
@@ -156,7 +167,9 @@ async def select_direct(
             client = client_factory(frozen[1], device_id=frozen[0], request_purpose="direct_select",
                                     trigger="explicit_display_selection")
 
-            async def snapshot() -> tuple[dict[str, str], Selection, Zone, tuple[int, bool]]:
+            async def snapshot(
+                *, allow_pending: bool = False
+            ) -> tuple[dict[str, str], Selection, Zone, tuple[int, bool]]:
                 unchanged_target()
                 raw = {"/info": await client.get_xml("/info")}
                 _root(raw["/info"], "info", frozen[0])
@@ -169,7 +182,27 @@ async def select_direct(
                 zone = Zone.parse(raw["/getZone"], device_id=frozen[0])
                 if not zone.standalone(frozen[0]):
                     raise ValueError("single-radio selection cannot affect a zone")
-                return raw, Selection.read(raw["/now_playing"], frozen[0]), zone, _volume(raw["/volume"], frozen[0])
+                return (
+                    raw,
+                    Selection.read(
+                        raw["/now_playing"], frozen[0], allow_pending=allow_pending
+                    ),
+                    zone,
+                    _volume(raw["/volume"], frozen[0]),
+                )
+
+            async def observe_selection() -> Selection:
+                """Read identity and playback only; this function cannot write."""
+                unchanged_target()
+                info_xml = await client.get_xml("/info")
+                _root(info_xml, "info", frozen[0])
+                verify_settings_identity(device, info_xml)
+                unchanged_target()
+                return Selection.read(
+                    await client.get_xml("/now_playing"),
+                    frozen[0],
+                    allow_pending=True,
+                )
 
             raw, before, zone, volume = await snapshot()
             if expected_previous is not None and (
@@ -209,7 +242,33 @@ async def select_direct(
                 await client.post_xml("/select", xml)
             except Exception:
                 uncertain = True  # a lost reply is not permission to resend
-            raw, actual, after_zone, after_volume = await snapshot()
+            actual = before
+            for index in range(readback_attempts):
+                actual = await observe_selection()
+                accepted = actual.same_content(desired) and actual.play_status in {
+                    "PLAY_STATE",
+                    "BUFFERING",
+                    "BUFFERING_STATE",
+                }
+                if accepted:
+                    break
+                pending = (
+                    actual == before
+                    or actual.source == "INVALID_SOURCE"
+                    or (
+                        actual.play_status == "UNCONFIRMED_STATE"
+                        and (
+                            actual.same_content(desired)
+                            or (actual.source == desired.source and not actual.source_account and not actual.location)
+                        )
+                    )
+                )
+                if not pending or index + 1 >= readback_attempts:
+                    break
+                await asyncio.sleep(readback_interval)
+            raw, actual, after_zone, after_volume = await snapshot(
+                allow_pending=True
+            )
             result["readback"] = asdict(actual)
             if not actual.same_content(desired) or after_zone != zone or after_volume != volume:
                 code = "WRITE_READBACK_MISMATCH"

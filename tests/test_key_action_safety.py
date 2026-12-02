@@ -512,6 +512,49 @@ def test_only_definite_matching_invalid_source_can_use_one_fallback(keys, monkey
         assert result["detail"]["code"] == "KEY_OUTCOME_UNKNOWN"
 
 
+def test_transitional_invalid_source_across_both_ack_phases_does_not_fallback(keys):
+    """Late native activation is read back without a second source command."""
+    preset_sent = False
+    observations = 0
+
+    def transition(path):
+        nonlocal preset_sent
+        if path == "/key" and ">PRESET_1</key>" in keys.writes[-1][1]:
+            preset_sent = True
+            keys.raw["/now_playing"] = now(
+                "LOCAL_INTERNET_RADIO",
+                "INVALID_SOURCE",
+                "http://example.invalid/live.mp3",
+            )
+
+    def settle(path):
+        nonlocal observations
+        if preset_sent and path == "/now_playing":
+            observations += 1
+            # Beyond the previous six-second/20-observation edge, but within
+            # the two firmware ACK phases plus margin.
+            if observations == 30:
+                keys.raw[path] = now(
+                    "LOCAL_INTERNET_RADIO",
+                    "PLAY_STATE",
+                    "http://example.invalid/live.mp3",
+                )
+
+    keys.after_write = transition
+    keys.after_read = settle
+
+    result = run(keys, "PRESET_1")
+
+    assert result["verified"] is True
+    assert observations == 31
+    assert sum(path == "/select" for path, _ in keys.writes) == 0
+    assert sum(
+        'state="press"' in body and ">PRESET_1<" in body
+        for path, body in keys.writes
+        if path == "/key"
+    ) == 1
+
+
 @pytest.mark.parametrize("key", ["PRESET_1", "POWER"])
 def test_known_standby_sets_and_reads_volume_before_wake(keys, key):
     keys.raw["/now_playing"] = now()

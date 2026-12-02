@@ -23,12 +23,41 @@ CLI_SAMPLE = """->DC present; true
 ->Manufacturer name: BOSE_A
 """
 
+CLI_BATTERY_ONLY_SAMPLE = """->DC present; false
+->Battery voltage: 12.046 V
+->Battery temperature: 33.3 deg. C; 306.4 deg. K
+->Battery current: -0.366 A
+->Battery status is  : 0x40e0 -  Discharging; Fully Charged; Error Code: OK
+->Battery relative state of charge: 40% (calc'ed: 40.00 %)
+->Battery Fault Code: 0x2000
+->Battery charger: on
+->Manufacturer name: BOSE_SANYO
+"""
+
 
 def test_parse_power_management_high_level_mirror():
     parsed = parse_power_management("<powerManagementResponse><powerState>FullPower</powerState><battery><capable>true</capable><present>true</present><runningOnBattery>false</runningOnBattery><percentCharge>94</percentCharge></battery></powerManagementResponse>")
     assert parsed["power_state"] == "FullPower"
     assert parsed["percent_charge"] == 94
     assert parsed["level_bucket"] == 100
+
+
+def test_parse_power_management_keeps_unknown_boolean_unknown_and_does_not_echo_bad_xml():
+    parsed = parse_power_management(
+        "<powerManagementResponse><battery><capable>UNKNOWN</capable>"
+        "<present>maybe</present></battery></powerManagementResponse>"
+    )
+    assert parsed["capable"] is None
+    assert parsed["present"] is None
+
+    invalid = parse_power_management("<powerManagementResponse><private>do-not-echo")
+    assert invalid == {"parse_error": "invalid or unsafe powerManagement XML"}
+
+    unsafe = parse_power_management(
+        '<!DOCTYPE powerManagementResponse [<!ENTITY secret SYSTEM "file:///etc/passwd">]>'
+        "<powerManagementResponse><powerState>&secret;</powerState></powerManagementResponse>"
+    )
+    assert unsafe == {"parse_error": "invalid or unsafe powerManagement XML"}
 
 
 def test_parse_cli_battery_hardware_fields():
@@ -48,6 +77,53 @@ def test_ba8_wins_over_http_and_ship_command_is_excluded():
     assert state["source_of_truth"] == "cli17000.ba8"
     assert state["percent_sources_match"] is False
     assert state["safety"]["excluded_command"] == "ba s"
+
+
+def test_dc_presence_and_http_mirror_identify_external_power_consistently():
+    state = battery_state(
+        "<powerManagementResponse><powerState>FullPower</powerState><battery>"
+        "<runningOnBattery>false</runningOnBattery><percentCharge>43</percentCharge>"
+        "</battery></powerManagementResponse>",
+        CLI_SAMPLE.replace("100% (calc'ed: 99.72 %)", "43% (calc'ed: 43.01 %)"),
+    )
+    assert state["power_input"] == {
+        "status": "EXTERNAL_POWER",
+        "external_power_present": True,
+        "sources_match": True,
+        "evidence": ["cli17000.ba_p", "http.powerManagement.runningOnBattery"],
+    }
+    # Charger enable is not proof of active charging; this retained status says
+    # Discharging and reports zero current despite external power being present.
+    assert state["charger_enabled"] is True
+    assert state["charging"] is False
+    assert state["brownout_evidence"] == "NOT_ESTABLISHED"
+
+
+def test_charger_enabled_does_not_override_confirmed_battery_operation():
+    state = battery_state(
+        "<powerManagementResponse><powerState>FullPower</powerState><battery>"
+        "<runningOnBattery>true</runningOnBattery><percentCharge>40</percentCharge>"
+        "</battery></powerManagementResponse>",
+        CLI_BATTERY_ONLY_SAMPLE,
+    )
+    assert state["power_input"]["status"] == "BATTERY"
+    assert state["power_input"]["external_power_present"] is False
+    assert state["power_input"]["sources_match"] is True
+    assert state["charger_enabled"] is True
+    assert state["charging"] is False
+
+
+def test_power_source_disagreement_is_reported_without_guessing():
+    state = battery_state(
+        "<powerManagementResponse><battery><runningOnBattery>false</runningOnBattery>"
+        "<percentCharge>40</percentCharge></battery></powerManagementResponse>",
+        CLI_BATTERY_ONLY_SAMPLE,
+    )
+    assert state["power_input"]["status"] == "CONFLICT"
+    assert state["power_input"]["external_power_present"] is None
+    assert state["power_input"]["sources_match"] is False
+    # Charge direction is still explicit in the independent CLI status.
+    assert state["charging"] is False
 
 
 def test_battery_buckets_match_firmware_image_ranges():

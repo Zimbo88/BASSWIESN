@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from basswiesn.app.models import Device, RequestLog, RuntimeState, TelemetryEvent
 from basswiesn.app.core.masterlog import write_masterlog
 from basswiesn.app.services.diagnostics import redact_support_text
+from basswiesn.app.services.native_log_analysis import aggregate_native_log_analyses
 from basswiesn.app.services.provider_registry import SERVICE_MANIFEST
 
 
@@ -156,7 +157,10 @@ def _heartbeat_summary(requests: list[RequestLog]) -> dict[str, Any]:
         "provider_settings_requests": len(provider_settings),
         "heartbeat_requests": len(heartbeat_paths),
         "six_hour_gap_candidate": candidate,
-        "recommendation": "Möglicher 6-Stunden-Timeout. Heartbeat / Noop Route prüfen." if candidate else "",
+        "recommendation": (
+            "Lücke im Request-Log: mit den Wiedergabeereignissen des betroffenen Radios vergleichen. "
+            "Die Lücke ist kein Nachweis für einen Wiedergabeabbruch oder Timeout."
+        ) if candidate else "",
     }
 
 
@@ -236,8 +240,46 @@ def telemetry_summary(db: Session, range_value: str = "24h") -> dict[str, Any]:
         recommendations.append("Playback Safety / Startup Volume prüfen.")
     heartbeat = _heartbeat_summary(requests)
     if heartbeat["six_hour_gap_candidate"]:
-        recommendations.append("Möglicher 6-Stunden-Timeout. Heartbeat / Noop Route prüfen.")
+        recommendations.append(heartbeat["recommendation"])
     protection = _playback_protection(db)
+    native_logs = aggregate_native_log_analyses(
+        row.payload
+        for row in telemetry
+        if (row.event_type or "").startswith("radio_log_analysis:")
+        and row.endpoint == "ssh-readonly/native-log-analysis"
+    )
+    if native_logs["status"] == "TERMINAL_PLAYBACK_SEQUENCE_OBSERVED":
+        recommendations.append(
+            "Native Stream-Endkette beobachtet: Identität und INVALID_SOURCE zurücklesen; "
+            "keinen blinden Retry auslösen."
+        )
+    elif native_logs["status"] == "SETUP_INCOMPLETE_REQUEST_LOSS_OBSERVED":
+        recommendations.append(
+            "Power-Wake im unvollständigen Setup hat eine Quellenauswahl verworfen: "
+            "/language und Setupzustand lesen; Preset, Power und Reset nicht automatisch wiederholen."
+        )
+    elif native_logs["status"] == "SUPERVISED_DAEMON_RESTART_REQUESTED":
+        recommendations.append(
+            "Shepherd hat einen Daemon-Neustart angefordert: Zustände vor diesem "
+            "Prozessgenerationswechsel verwerfen und frisch zurücklesen; daraus weder "
+            "einen Radio-Reboot noch einen erfolgreichen Ersatzprozess ableiten."
+        )
+    elif native_logs["status"] == "AUDIO_TIMING_EVIDENCE_OBSERVED":
+        recommendations.append(
+            "APServer meldet Audio-Synchronisationsstörungen; Auslöser ist nicht belegt, "
+            "daher nicht automatisch rebooten."
+        )
+    elif native_logs["status"] == "NETWORK_OR_PROVIDER_CONNECT_FAILURE_OBSERVED":
+        recommendations.append(
+            "Reporting/Provider-Verbindung ist fehlgeschlagen: Peer-/Providerzustand und "
+            "direkten Identitäts-Readback vergleichen; daraus allein keinen WLAN-Defekt ableiten."
+        )
+    elif native_logs["status"] == "WALL_CLOCK_SYNCHRONIZATION_FAILURE_OBSERVED":
+        recommendations.append(
+            "Die Radio-Wanduhr konnte ihren NTP-Abgleich nicht abschließen: Clock-, DNS- und "
+            "Link-Evidence getrennt prüfen; Wiedergabe, SoundTouch-Zonentakt und AirPlay-PTP "
+            "nicht daraus ableiten oder neu starten."
+        )
     return {
         "range": range_value,
         "generated_at": datetime.now(UTC).isoformat(),
@@ -250,6 +292,9 @@ def telemetry_summary(db: Session, range_value: str = "24h") -> dict[str, Any]:
         },
         "cloud_requests": {
             "total": len(requests),
+            # The retained request log samples successful periodic BMX reports.
+            # This is not a total of network packets or physical playback events.
+            "count_basis": "retained_request_log",
             "top_paths": path_counts.most_common(20),
             "top_methods": method_counts.most_common(10),
             "status_codes": status_counts.most_common(),
@@ -261,6 +306,7 @@ def telemetry_summary(db: Session, range_value: str = "24h") -> dict[str, Any]:
         "radio_activity": sorted(by_device.values(), key=lambda item: item["device_id"]),
         "heartbeat_analysis": heartbeat,
         "playback_protection": protection,
+        "native_radio_logs": native_logs,
         "error_groups": {key: event_counts.get(key, 0) for key in ("setup_failed", "preset_apply_failed", "cloud_request_error", "unknown_cloud_request", "runtime_state_parse_warning", "service_status_check offline", "volume_safety_failed")},
         "volume_safety": _volume_summary(master_events, telemetry),
         "recommendations": recommendations,
@@ -277,10 +323,29 @@ def telemetry_export_csv(db: Session, range_value: str = "24h") -> str:
     writer.writerow(["section", "key", "value"])
     summary = telemetry_summary(db, range_value)
     writer.writerow(["cloud_requests", "total", summary["cloud_requests"]["total"]])
+    writer.writerow(["cloud_requests", "count_basis", summary["cloud_requests"]["count_basis"]])
     for path, count in summary["cloud_requests"]["top_paths"]:
         writer.writerow(["top_path", path, count])
     for key, count in summary["error_groups"].items():
         writer.writerow(["error_group", key, count])
+    native = summary["native_radio_logs"]
+    for key in (
+        "status",
+        "analysis_events",
+        "terminal_playback_sequences",
+        "setup_incomplete_request_loss_sequences",
+        "setup_failed_selection_attempts",
+        "supervised_daemon_restart_requests",
+        "optional_plane_markers",
+        "optional_plane_degradation_markers",
+        "diagnostic_context_markers",
+        "network_or_provider_markers",
+        "provider_connect_failure_markers",
+        "wall_clock_failure_markers",
+        "playback_or_timing_markers",
+        "automatic_action",
+    ):
+        writer.writerow(["native_radio_logs", key, native[key]])
     for item in summary["radio_activity"]:
         writer.writerow(["radio", item["device_id"], json.dumps(redact_mapping(item), ensure_ascii=False)])
     return output.getvalue()

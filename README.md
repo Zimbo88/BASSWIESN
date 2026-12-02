@@ -8,7 +8,7 @@ control playback and create SoundTouch multiroom groups. The server must remain
 on while your radios use it; you do not need to keep the browser open.
 
 **New here?** Start with [Quick Install](#quick-install), then follow the
-[setup guide](SETUP_READ_HERE.md). [What's new in 5.0.0](docs/releases/5.0.0/RELEASE_NOTES_5.0.0.md)
+[setup guide](SETUP_READ_HERE.md). [What's new in 5.0.1](docs/releases/5.0.1/RELEASE_NOTES_5.0.1.md)
 
 BASSWIESN controls your SoundTouch radios locally on your home network.
 Access stations, presets, remote controls and multiroom in your browser, including
@@ -30,7 +30,9 @@ identity checks, backups and read-back before reporting a successful result.
 
 ## Release status
 
-Version **5.0.0** brings together
+Version **5.0.1** improves playback recovery, source readback during setup and
+diagnostic accuracy. AirPlay 2, DLNA audio and automatic update installation
+remain in LAB. The earlier **5.0.0** release brought together
 the engineering work on verified writes, local administration, dependency locks,
 release checks and radio presentation. Existing core functions are retained;
 changing the major version does not promote experimental features to production.
@@ -235,7 +237,7 @@ in the release.
 
 ## Quick Install
 
-The following block installs **5.0.0** from the official GitHub release.
+The following block installs **5.0.1** from the official GitHub release.
 It is for a new installation, not for overwriting an existing data directory.
 
 For a **new installation** on Linux with Docker Engine and Docker Compose v2
@@ -249,12 +251,12 @@ checksum and refuses to reuse an existing installation folder:
 ```bash
 (
 set -eu
-mkdir "$HOME/basswiesn-5.0.0"
-cd "$HOME/basswiesn-5.0.0"
-curl --fail --location --retry 3 --output basswiesn-docker-release-5.0.0.tar.gz https://github.com/Zimbo88/BASSWIESN/releases/download/v5.0.0/basswiesn-docker-release-5.0.0.tar.gz
-curl --fail --location --retry 3 --output SHA256SUMS https://github.com/Zimbo88/BASSWIESN/releases/download/v5.0.0/SHA256SUMS
+mkdir "$HOME/basswiesn-5.0.1"
+cd "$HOME/basswiesn-5.0.1"
+curl --fail --location --retry 3 --output basswiesn-docker-release-5.0.1.tar.gz https://github.com/Zimbo88/BASSWIESN/releases/download/v5.0.1/basswiesn-docker-release-5.0.1.tar.gz
+curl --fail --location --retry 3 --output SHA256SUMS https://github.com/Zimbo88/BASSWIESN/releases/download/v5.0.1/SHA256SUMS
 sha256sum -c SHA256SUMS
-tar -xzf basswiesn-docker-release-5.0.0.tar.gz
+tar -xzf basswiesn-docker-release-5.0.1.tar.gz
 cd basswiesn-release
 ./install.sh
 )
@@ -513,7 +515,7 @@ storing secrets.
   selected ContentDirectory server, browses folders and imports MP3/AAC tracks
   into Stations through a bounded relay. No automatic LAN scan, NAS password,
   transcoding or generic renderer control. Protocol tests are not radio-audio
-  acceptance. It remains LAB-only in 5.0.0.
+  acceptance. It remains LAB-only in 5.0.1.
 - Local file indexing is separate from DLNA; successfully indexing a format
   does not prove that a radio can play it.
 - Local media, announcements/TTS, battery patching, Telnet reboot and

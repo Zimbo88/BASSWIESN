@@ -7,7 +7,7 @@ RUN python /build/build_ssh_client.py --lock /build/openssh-source.json --output
 FROM ${PYTHON_BASE}
 
 WORKDIR /app
-ARG BASSWIESN_VERSION=5.0.0
+ARG BASSWIESN_VERSION=5.0.1
 LABEL org.opencontainers.image.version="${BASSWIESN_VERSION}" \
       org.opencontainers.image.source="https://github.com/Zimbo88/BASSWIESN"
 ARG APP_UID=10001

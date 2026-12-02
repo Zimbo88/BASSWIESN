@@ -22,8 +22,12 @@ def parse_meminfo(text: str) -> dict[str, int]:
 
 def memory_status_from_meminfo(text: str, *, warning_mb: int = 250, critical_mb: int = 120) -> dict:
     values = parse_meminfo(text)
-    available = values.get("MemAvailable", values.get("MemFree", 0))
-    if available < critical_mb:
+    # MemFree excludes reclaimable cache. Never convert missing evidence
+    # (or MemFree alone on an older kernel) into a pressure alarm.
+    available = values.get("MemAvailable")
+    if available is None:
+        status = "unknown"
+    elif available < critical_mb:
         status = "critical"
     elif available < warning_mb:
         status = "warning"
@@ -35,5 +39,5 @@ def memory_status_from_meminfo(text: str, *, warning_mb: int = 250, critical_mb:
         "free_mb": values.get("MemFree", 0),
         "warning_mb": warning_mb,
         "critical_mb": critical_mb,
-        "basis": "MemAvailable" if "MemAvailable" in values else "MemFree",
+        "basis": "MemAvailable" if available is not None else "unknown",
     }

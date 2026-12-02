@@ -65,7 +65,9 @@ from basswiesn.app.services.action_journal import record_action
 
 router = APIRouter(prefix="/api", tags=["stations-presets"])
 
-SOURCE_ACCEPTANCE_ATTEMPTS = 20
+# Two firmware source-ACK phases can each consume five seconds.  Keep a
+# scheduler/readback margin without ever repeating the selection write.
+SOURCE_ACCEPTANCE_ATTEMPTS = 24
 SOURCE_ACCEPTANCE_INTERVAL_SECONDS = 0.5
 
 
@@ -955,9 +957,16 @@ async def preset_status(
             )
 
         provider_state = providers.get(normalized_source) if normalized_source else None
-        if provider_state and provider_state.get("available"):
+        provider_availability = (
+            provider_state.get("service_available")
+            if provider_state and provider_state.get("service_observed")
+            else provider_state.get("source_available")
+            if provider_state and provider_state.get("source_observed")
+            else None
+        )
+        if provider_availability is True:
             checks.append(_preset_check("provider_availability", "VALID", "provider is reported available", evidence=provider_state))
-        elif provider_state and (provider_state.get("service_observed") or provider_state.get("source_observed")):
+        elif provider_availability is False:
             checks.append(_preset_check("provider_availability", "BROKEN", "provider is reported unavailable", evidence=provider_state))
         else:
             checks.append(_preset_check("provider_availability", "UNKNOWN", "provider availability was not observed", evidence=provider_state or {}))
@@ -1131,6 +1140,10 @@ async def set_preset(device_id: str, button: int, payload: dict, request: Reques
         raise HTTPException(status_code=400, detail="preset button must be between 1 and 6")
     async with device_transaction([device_id], enabled=not dry_run):
         device = device_or_404(db, device_id)
+        if not dry_run:
+            # Do not let station/host preparation mask protected-device policy.
+            # The write service still rechecks the guard before transport.
+            require_unprotected_device(device, action="preset_write", requester="preset_api")
         require_memory_checked(device, payload)
         station = db.query(Station).filter(Station.id == payload["station_id"]).one_or_none()
         if station is None:

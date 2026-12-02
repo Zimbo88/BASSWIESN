@@ -90,6 +90,19 @@ OFFLINE_FAILURE_THRESHOLD = 3
 KEEPALIVE_PAUSE_FAILURE_THRESHOLD = 5
 KEEPALIVE_BACKOFF_SECONDS = (5 * 60, 15 * 60, 30 * 60, 60 * 60)
 REDISCOVERY_INTERVAL_SECONDS = 5 * 60
+# A missing radio used to trigger one multicast SSDP search every five minutes
+# for the entire outage.  Retained two-week evidence contains hundreds of
+# consecutive misses during deliberate multi-hour/day absences.  Keep the
+# first probes prompt, then bound background discovery traffic at 30 minutes.
+REDISCOVERY_INTERVALS_SECONDS = (
+    5 * 60,
+    5 * 60,
+    5 * 60,
+    15 * 60,
+    15 * 60,
+    15 * 60,
+    30 * 60,
+)
 _last_ok_log: dict[str, datetime] = {}
 
 
@@ -773,12 +786,28 @@ def _production_rediscovery_handler(client_factory, rediscovery_handler):
     return None
 
 
+def _rediscovery_interval_seconds(keepalive: dict[str, Any]) -> int:
+    raw = keepalive.get("rediscovery_failure_count", 0)
+    try:
+        failures = int(raw)
+    except (TypeError, ValueError):
+        failures = 0
+    if isinstance(raw, bool) or failures < 0:
+        failures = 0
+    return REDISCOVERY_INTERVALS_SECONDS[
+        min(failures, len(REDISCOVERY_INTERVALS_SECONDS) - 1)
+    ]
+
+
 def _rediscovery_due(keepalive: dict[str, Any], now: datetime) -> bool:
     last_attempt = _parse_iso(keepalive.get("last_rediscovery_attempt_at"))
-    return (
-        last_attempt is None
-        or (now - last_attempt).total_seconds() >= REDISCOVERY_INTERVAL_SECONDS
-    )
+    if last_attempt is None:
+        return True
+    elapsed = (now - last_attempt).total_seconds()
+    # Wall-clock correction must not suppress rediscovery until a stale future
+    # timestamp is reached.  One immediate read-only attempt replaces it with
+    # the current timestamp and resumes the bounded cadence.
+    return elapsed < 0 or elapsed >= _rediscovery_interval_seconds(keepalive)
 
 
 async def _attempt_rediscovery(
@@ -798,17 +827,32 @@ async def _attempt_rediscovery(
             "verified": False,
             "error_type": type(exc).__name__,
         }
-    if not result.get("verified"):
-        _row, stored = load_runtime_state(db, device.device_id)
-        keepalive = stored.get("playback_keepalive") or {}
-        keepalive.update(
-            {
-                "last_rediscovery_attempt_at": now.isoformat(),
-                "rediscovery_status": str(result.get("status") or "unknown"),
-            }
-        )
-        stored["playback_keepalive"] = keepalive
-        save_runtime_state(db, device.device_id, stored, commit=True)
+    # Persist every attempt, including a verified one.  Otherwise a verified
+    # discovery followed by a failed read can launch a second multicast search
+    # in the same keepalive cycle.  The handler may have updated the endpoint,
+    # so reload its committed runtime state before adding the cadence fields.
+    _row, stored = load_runtime_state(db, device.device_id)
+    keepalive = stored.get("playback_keepalive") or {}
+    previous_raw = keepalive.get("rediscovery_failure_count", 0)
+    try:
+        previous_failures = int(previous_raw)
+    except (TypeError, ValueError):
+        previous_failures = 0
+    if isinstance(previous_raw, bool) or previous_failures < 0:
+        previous_failures = 0
+    rediscovery_failures = 0 if result.get("verified") else previous_failures + 1
+    keepalive.update(
+        {
+            "last_rediscovery_attempt_at": now.isoformat(),
+            "rediscovery_status": str(result.get("status") or "unknown"),
+            "rediscovery_failure_count": rediscovery_failures,
+        }
+    )
+    keepalive["next_rediscovery_interval_seconds"] = _rediscovery_interval_seconds(
+        keepalive
+    )
+    stored["playback_keepalive"] = keepalive
+    save_runtime_state(db, device.device_id, stored, commit=True)
     write_masterlog(
         "device_rediscovery_attempt",
         device_id=device.device_id,
@@ -816,6 +860,8 @@ async def _attempt_rediscovery(
         status=result.get("status", "unknown"),
         verified=bool(result.get("verified")),
         unicast_attempted=bool(result.get("unicast_attempted")),
+        rediscovery_failure_count=rediscovery_failures,
+        next_interval_seconds=keepalive["next_rediscovery_interval_seconds"],
     )
     return result
 
@@ -1198,6 +1244,8 @@ async def _run_playback_keepalive_for_device_locked(
             "skip_reason": "",
             "polling_profile": policy.polling_profile.value,
             "circuit_state": "closed",
+            "rediscovery_failure_count": 0,
+            "next_rediscovery_interval_seconds": REDISCOVERY_INTERVAL_SECONDS,
             "safe_mode_active": policy.safe_mode_active,
             "device_class": policy.device_class.value,
             **progress_state,

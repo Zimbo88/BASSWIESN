@@ -96,17 +96,37 @@ RADIO_LOG_SSH_PLAN = [
     "date; hostname; uptime",
     "logread | tail -300",
     "logread | grep -i -E 'marge|boseurls|remote_services|sshd|factory|reset|zone|stereo|account|uuid|error|warning' | tail -300 || true",
+    "logread | grep -E 'Failed connect call for 127\\.0\\.0\\.1:(30034|40087)|SystemConfigurationDB|KeyStatus:key check failed|Device registration failed after 12 tries|GetPdo: No PDO found for id=318767105|MargeClient:ERROR\\]AddRecentCB Failed with status=200|APServer.*NTPClient:ERROR\\]Timeout or other such error\\.' | tail -600 | tail -c 524288 || true",
+    "logread | grep -E 'Found the easy one|CURL SAYS DONE|STATE_REASON_END_OF_TRACK|returning END_OF_LIST|SOURCE_DISCONNECTED|INVALID_SOURCE|EVT_SOURCE_DEACTIVATE_ACK|EVT_SOURCE_ACTIVATE_ACK|Audible Audio Synchronization issue|Shepherd:WARNING\\]ReapChild: [A-Za-z0-9._-]+ is gone -|Shepherd:WARNING\\]RecoverRestart: Will restart [A-Za-z0-9._-]+' | tail -1200 | tail -c 524288 || true",
+    "logread | grep -E 'MediaRendererErrHandler: Bad GUPnP service pointer|MediaRendererLogHandler: Set Media Renderer Availability = (unavailable|available) for ip|APServer.*CTimeMeasurer:WARNING\\]Time [0-9]+ exceeded 100000 : -|MP3 Decoder:INFO\\]Found -73 error while decoding|RBDecoded:WARNING\\]ReadyToWrite Interrupted|AP-STATE-MACHINE:WARNING\\]Dropping event for session = [0-9]+, current session = [0-9]+|APAudioParser::Sub parser.s ProvideDataFrame returned false|SlaveTransportProxy_[01]:WARNING\\]SendTransportState, time is [0-9]+ in the past!|APZoneControl:ERROR\\]Repeated Set Zone called|MasterClientLow:WARNING\\]Previous packet dropped|ClockSyncController:INFO\\]PingReturned:.*success: 0|RBDecodedBehavior:INFO\\]FrameRead: sending BufferingLow|convert to STMEvtBufferUnderrun|Sync Element too far behind\\. Breaking down and reconnecting to master|ERROR_SLAVE_PLAYBACK_FAILURE|ReportCB: BMXReporting\\( id: [0-9]+, resp: 0|GetServicesCB, curl error \\(7\\) getting service info|NTPClient:WARNING\\](Unable to resolve NTP Server|Failed to send - socket not set)|NTPClient:ERROR\\]ReceiveHeader failed - socket not set!|NTPServer:INFO\\]NTPStatusChanged [01][[:space:]]*,[[:space:]]*Number of Clients:|NeedsToBeSetup::\\. lang=0|EVT_SYSTEM_SETUP_LANG_NOT_SET|EVT_KEY_POWER.*ChangeState\\(Standby .* Setup\\)|BMX.*HandleSelectContentItem|BMX.*HandleDeactivateRequest|HandleActivateRequest \\[LOGGED_IN\\], no valid request|SetGroupStatusAction: Unrecognized groupState received: [01]|GetAccount: HandleNetworkStatusEvent: empty accountId specified' | tail -1200 | tail -c 524288 || true",
+    "logread | grep -E 'APServer.*APSlaveDataProxy:ERROR\\]Expected Bose Frame Header Size but received LESSER  rbrd status: 1' | tail -300 | tail -c 524288 || true",
+    "logread | grep -E 'STSCertified.*SpotifyStateTop:WARNING\\]HandleVolumeStatus\\(vol:[0-9]+\\)|STSCertified.*SpotifyLibrary:INFO\\]SpotifyDebugMessage: numCalls [0-9]+ W SpPumpEvents\\(\\) is called too slowly: [0-9]+ ms for 100 calls' | tail -1200 | tail -c 524288 || true",
+    "logread | grep -E 'NetManager.*NetworkStatus:INFO\\]Link state is (02|06)|NetManager.*NetworkStatus:INFO\\]Callback: (delete|new) IP address|EVT_SYSTEM_NETWORK_UP|EVT_SYSTEM_HOLD_CTRLKEY_TO_LOWPOWER.*ChangeState\\(On .* LoPwrStandby\\)|network\\.sh: (remove|ifdown) eth0' | tail -1200 | tail -c 524288 || true",
+    "logread | grep -E 'CLIServer.*Network:INFO\\]Received EOS \\(fd [0-9]+\\)|CLIServer.*CLIServerTask:WARNING\\]Failed to read from telnet socket' | tail -600 | tail -c 524288 || true",
+    "logread | grep -E 'APServer.*Network:ERROR\\]TcpListenerSocket::Accept: m_handle fd [0-9]+ accept4 return sock [0-9]+' | tail -300 | tail -c 524288 || true",
+    "logread | grep -E 'APServer.*AP-STATE-MACHINE:WARNING\\]DEBUG : transition STMEvtResumeURLPlayback not expected; in CONNECTING state' | tail -300 | tail -c 524288 || true",
     "dmesg | tail -200",
     "ps aux 2>/dev/null || ps",
     "netstat -lntp 2>/dev/null || netstat -lnt 2>/dev/null || true",
+    "(netstat -anup 2>/dev/null || netstat -anu 2>/dev/null) | head -240 || true",
+    "cat /proc/net/udp /proc/net/udp6 2>/dev/null | head -240 || true",
+    "for name in BoseApp UpnpSource STSCertified wpa_supplicant hostapd; do for pid in $(pidof \"$name\" 2>/dev/null | cut -d ' ' -f1-8); do echo \"PROCESS $name PID $pid\"; ls -l \"/proc/$pid/fd\" 2>/dev/null | grep 'socket:\\[' | head -128; done; done | head -800 || true",
+    "cat /proc/net/snmp /proc/net/netstat 2>/dev/null | tail -400 || true",
+    "cat /proc/net/dev /proc/net/route /proc/net/wireless 2>/dev/null | tail -160 || true",
+    "cat /sys/class/net/eth0/operstate /sys/class/net/eth0/carrier /sys/class/net/eth0/carrier_changes 2>/dev/null | head -20 || true",
     "ifconfig 2>/dev/null || ip addr 2>/dev/null || true",
     "mount",
     "cat /proc/net/wireless 2>/dev/null || true",
     "ls -lah /mnt/nv 2>/dev/null || true",
-    "find /mnt/nv /opt/Bose /etc -maxdepth 5 -type f -iname '*.xml' 2>/dev/null | sort || true",
-    "find /tmp /mnt/nv \\( -type f -name '*.log' -o -type f -name '*log*' \\) 2>/dev/null | sort",
+    "find /mnt/nv /opt/Bose /etc -xdev -maxdepth 5 -type f -iname '*.xml' 2>/dev/null | head -400 || true",
+    "find /tmp /mnt/nv -xdev -maxdepth 5 \\( -type f -name '*.log' -o -type f -name '*log*' \\) 2>/dev/null | head -400 || true",
     "tail -120 /tmp/*.log /mnt/nv/*.log /mnt/nv/*/*.log 2>/dev/null || true",
 ]
+
+# Only these strictly bounded commands feed the derived classifier.  Keeping
+# them explicit avoids double-counting overlapping generic tails and prevents
+# an unbounded logread from entering application memory.
+RADIO_LOG_SSH_CLASSIFICATION_COMMANDS = frozenset(RADIO_LOG_SSH_PLAN[3:12])
 
 
 KEY_COMMANDS = [

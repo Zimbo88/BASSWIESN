@@ -52,6 +52,7 @@ PUBLIC_TOOLS=(tools/check_version.py tools/run_dev.py tools/pi_observer.py tools
 PUBLIC_DOCS=(docs/releases/3.0.0/RELEASE_NOTES_3.0.0.md docs/releases/3.0.1/RELEASE_NOTES_3.0.1.md docs/releases/3.0.2/RELEASE_NOTES_3.0.2.md docs/PI_OBSERVER.md docs/update-helper.md docs/dlna-library.md docs/airplay-bridge.md docs/lab-workbench.md docs/languages-and-help.md docs/testing.md docs/DEPENDENCIES.md docs/SECURITY_CHECKS.md docs/SECURITY_MODEL.md docs/ENGINEERING_BASELINE.md docs/SETTINGS_TRANSACTIONS.md docs/ADMIN_AUTH.md docs/adr/0001-administration-boundaries.md)
 PUBLIC_DOCS+=(docs/UPDATER_AUTH.md docs/API_TOKENS.md)
 PUBLIC_TOOLS+=(tools/basswiesnctl)
+PUBLIC_TOOLS+=(tools/system_monitor.py)
 PUBLIC_TOOLS+=(tools/build_ssh_client.py tools/check_ssh_provenance.py tools/openssh-source.json)
 PUBLIC_TOOLS+=(tools/probe_migrations.py)
 PUBLIC_DOCS+=(docs/CLI.md docs/PROVIDER_ARCHITECTURE.md docs/OBSERVABILITY.md)
@@ -59,6 +60,7 @@ PUBLIC_DOCS+=(docs/DEVICE_TRANSACTIONS.md docs/adr/0002-device-transaction-owner
 PUBLIC_DOCS+=(docs/DATABASE_SAFETY.md docs/ACCEPTANCE.md docs/PERFORMANCE.md)
 PUBLIC_DOCS+=(docs/RADIO_PATCHES.md)
 PUBLIC_DOCS+=(docs/releases/5.0.0/RELEASE_NOTES_5.0.0.md)
+PUBLIC_DOCS+=(docs/releases/5.0.1/RELEASE_NOTES_5.0.1.md)
 PUBLIC_DOCS+=(modules/airplay-bridge/README.md)
 trap 'rm -rf "$CLEANUP_ROOT"' EXIT
 

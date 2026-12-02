@@ -1058,7 +1058,7 @@ button.is-busy::after { content: ""; display: inline-block; width: 12px; height:
   .setup-rebuild-discovery .command { width: 100%; }
   .setup-rebuild-steps { grid-template-columns: 1fr; }
   .setup-rebuild-steps span { min-height: 36px; white-space: normal; }
-  .setup-rebuild-device { grid-template-columns: 20px minmax(0, 1fr); align-items: start; }
+  .setup-rebuild-device { grid-template-columns: 20px minmax(0, 1fr); align-items: start; row-gap: 6px; }
   .setup-rebuild-device > input { grid-column: 1; grid-row: 1; margin-top: 2px; }
   /* Only the identity shares a row with the checkbox. Technical details and
      actions need the full mobile width, including with wider system fonts. */

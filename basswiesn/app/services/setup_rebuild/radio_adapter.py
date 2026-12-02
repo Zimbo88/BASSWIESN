@@ -43,6 +43,8 @@ from basswiesn.app.services.setup_rebuild.backup import (
     write_baseline_metadata,
 )
 from basswiesn.app.services.setup_rebuild.cli17000 import (
+    CliResult,
+    CliWriteOutcomeUnknown,
     apply_route,
     apply_route_values,
     extract_route_values,
@@ -86,6 +88,20 @@ _OPTIONAL_HTTP_BACKUP_ENDPOINTS = {
     "/clockDisplay": "clockDisplay.xml",
     "/systemtimeout": "systemtimeout.xml",
     "/rebroadcastlatencymode": "rebroadcastlatencymode.xml",
+}
+
+# `/info` proves that the identity listener is reachable.  It does not prove
+# that BoseApp has registered the handlers needed by the setup transaction.
+# Firmware error 2015/2016 distinguishes an absent handler from a registered
+# but not-yet-ready handler, and both states can briefly follow a reboot.
+# These are the three read-only planes the normal setup path needs before its
+# next write.  `/now_playing` is deliberately excluded: a factory-fresh radio
+# may legitimately return a transient 5xx there while these persistent planes
+# are already usable.
+_SETUP_CONTROL_READINESS_ENDPOINTS = {
+    "/sources": "sources",
+    "/presets": "presets",
+    "/volume": "volume",
 }
 _REDACTION_RE = re.compile(
     r"(?is)(password|passwd|secret|token|authorization|private[_ -]?key)"
@@ -555,6 +571,46 @@ class RadioSetupAdapter:
             raise RuntimeError("radio never entered the offline phase after reboot")
         raise RuntimeError(last_error)
 
+    async def _wait_for_setup_control_readiness(self, row: Any) -> dict[str, Any]:
+        """Wait read-only for required handlers after identity has returned.
+
+        This is intentionally not a generic HTTP-success retry and never
+        repeats a write.  It separates listener identity from the persistent
+        source/preset/volume handlers required by the next setup phase.
+        """
+
+        deadline = asyncio.get_running_loop().time() + self.reboot_timeout
+        _, expected = _device_expected(row)
+        client = self._client(row)
+        attempts = 0
+        last_error = "required setup handlers did not become ready"
+        while asyncio.get_running_loop().time() < deadline:
+            attempts += 1
+            try:
+                identity = await self.identify(row)
+                if not identity.get("verified"):
+                    raise RuntimeError("identity listener is not verified")
+                for endpoint, expected_root in _SETUP_CONTROL_READINESS_ENDPOINTS.items():
+                    root = _xml_root(await client.get_xml(endpoint))
+                    if root.tag != expected_root:
+                        raise RuntimeError(f"unexpected {endpoint} response root")
+                    observed_id = root.attrib.get("deviceID", "").strip().upper()
+                    if observed_id and observed_id != expected["device_id"]:
+                        raise RuntimeError(f"{endpoint} returned another device identity")
+                return {
+                    "listener_identity_verified": True,
+                    "control_plane_ready": True,
+                    "readiness_attempts": attempts,
+                    "readiness_endpoints": sorted(_SETUP_CONTROL_READINESS_ENDPOINTS),
+                }
+            except Exception as exc:
+                # Reboot readiness is observation only.  A 2015/2016 response,
+                # malformed XML or a transport loss all stay non-authoritative
+                # until a fresh read of every required handler succeeds.
+                last_error = f"{exc.__class__.__name__}: {str(exc)[:180]}"
+            await asyncio.sleep(2)
+        raise RuntimeError(f"SETUP_CONTROL_PLANE_NOT_READY: {last_error}")
+
     async def reboot_verify_ssh(self, row: Any) -> dict[str, Any]:
         ip_address, expected = _device_expected(row)
         profile = self._profile_for_row(row)
@@ -648,29 +704,52 @@ class RadioSetupAdapter:
             writer.close()
             await writer.wait_closed()
 
-    async def _apply_route_with_retry(self, row: Any, target: ServerTarget) -> Any:
+    async def _apply_route_with_retry(self, row: Any, target: ServerTarget) -> CliResult:
+        """Wait read-only for CLI readiness, then submit one route batch.
+
+        The method name is retained for compatibility with existing setup
+        adapters.  Only the read-only readiness/readback operations retry.
+        Once any route command may have reached the socket, the write batch is
+        never replayed automatically.
+        """
+
         ip_address, expected = _device_expected(row)
-        deadline = asyncio.get_running_loop().time() + min(60, self.reboot_timeout)
-        last_error: BaseException | None = None
-        while asyncio.get_running_loop().time() < deadline:
+        await self._read_current_route_with_retry(row)
+        try:
+            return await apply_route(ip_address, expected["device_id"], target)
+        except CliWriteOutcomeUnknown as exc:
+            # A timeout after writer.write()/drain() is not evidence that the
+            # write failed.  Reconcile with the actual radio state instead of
+            # repeating a potentially partially applied persistent batch.
             try:
-                return await apply_route(ip_address, expected["device_id"], target)
-            except (OSError, TimeoutError, asyncio.TimeoutError) as exc:
-                last_error = exc
-                await asyncio.sleep(2)
-        if last_error is not None:
-            raise last_error
-        raise RuntimeError("CLI-17000 route write did not become available")
+                readback = await self._read_current_route_with_retry(row)
+            except (OSError, TimeoutError, asyncio.TimeoutError) as readback_error:
+                raise RuntimeError(
+                    "CLI_ROUTE_WRITE_OUTCOME_UNKNOWN: readback unavailable; "
+                    "the route batch was not replayed"
+                ) from readback_error
+            differences = route_diff(extract_route_values(readback.output), target)
+            if not any(bool(item["changed"]) for item in differences):
+                return CliResult("apply_route_reconciled", (), readback.output)
+            raise RuntimeError(
+                "CLI_ROUTE_WRITE_OUTCOME_UNKNOWN: readback does not match the target; "
+                "the route batch was not replayed and reconciliation is required"
+            ) from exc
+
+    async def _verify_route_target(self, row: Any, target: ServerTarget) -> Any:
+        """Require authoritative CLI readback after a route operation."""
+
+        readback = await self._read_current_route_with_retry(row)
+        differences = route_diff(extract_route_values(readback.output), target)
+        if any(bool(item["changed"]) for item in differences):
+            raise RuntimeError("BASSWIESN route readback does not match the target")
+        return readback
 
     async def route(self, row: Any, target: ServerTarget) -> dict[str, Any]:
         await self._server_ports(target)
         ip_address, expected = _device_expected(row)
         result = await self._apply_route_with_retry(row, target)
-        readback = await self._read_current_route_with_retry(row)
-        values = extract_route_values(readback.output)
-        differences = route_diff(values, target)
-        if any(bool(item["changed"]) for item in differences):
-            raise RuntimeError("BASSWIESN route readback does not match the target")
+        readback = await self._verify_route_target(row, target)
         root = _baseline_for(row, self.timestamp)
         artifact = write_artifact(root, "route-after.txt", _redact(readback.output))
         return {
@@ -689,7 +768,12 @@ class RadioSetupAdapter:
 
     async def reconnect(self, row: Any) -> dict[str, Any]:
         await self._wait_for_reboot_identity(row)
-        return {"reachable": True, "ssh_status": "NOT_REQUIRED"}
+        readiness = await self._wait_for_setup_control_readiness(row)
+        return {
+            "reachable": True,
+            "ssh_status": "NOT_REQUIRED",
+            **readiness,
+        }
 
     async def pair_account(self, row: Any, target: ServerTarget) -> dict[str, Any]:
         """Pair the approved radio with its deterministic local BASSWIESN account.
@@ -717,6 +801,7 @@ class RadioSetupAdapter:
             # Bose Marge URL during reboot. Always reapply and read back the
             # validated route before accepting this idempotent account case.
             await self._apply_route_with_retry(row, target)
+            await self._verify_route_target(row, target)
             return {
                 "account_paired": True,
                 "account_changed": False,
@@ -741,6 +826,7 @@ class RadioSetupAdapter:
         # FW 27 copies updateServer into the runtime Marge URL. Restore every
         # validated route field after pairing before accepting the result.
         await self._apply_route_with_retry(row, target)
+        await self._verify_route_target(row, target)
         last_info = ""
         for _ in range(20):
             await asyncio.sleep(0.5)

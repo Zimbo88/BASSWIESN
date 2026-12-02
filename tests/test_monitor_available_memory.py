@@ -1,4 +1,8 @@
+import pytest
+
 from tools.system_monitor import memory_status_from_meminfo, parse_meminfo
+
+pytestmark = pytest.mark.unit
 
 
 def test_meminfo_parser_uses_memavailable_not_free_memory():
@@ -25,5 +29,10 @@ MemAvailable:     200000 kB
 
     assert status["available_mb"] == 195
     assert status["status"] == "warning"
-import pytest as _pytest_marker
-pytestmark = _pytest_marker.mark.unit
+
+
+@pytest.mark.parametrize("text", ["", "MemAvailable: unavailable", "MemFree: 1024 kB"])
+def test_unknown_memory_does_not_raise_a_pressure_alarm(text):
+    result = memory_status_from_meminfo(text)
+    assert result["available_mb"] is None
+    assert result["status"] == result["basis"] == "unknown"

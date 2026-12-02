@@ -8,7 +8,7 @@ without turning a state update into an implicit device action.
 from __future__ import annotations
 
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 import ipaddress
 import json
@@ -40,6 +40,14 @@ from basswiesn.app.services.support_export import redact_payload, redact_text
 LOCAL_PROVIDER_ID = "LOCAL_INTERNET_RADIO"
 MAX_EVIDENCE_ITEMS = 50
 MAX_EVIDENCE_JSON_BYTES = 32_768
+REPORT_HEARTBEAT_SAMPLE_SECONDS = 15 * 60
+
+
+def _routine_receipt(fields: Any) -> bool:
+    return (isinstance(fields, Mapping)
+            and str(fields.get("eventType", "")).upper() in {"", "TIMED"}
+            and str(fields.get("reason", "")).upper() in {"", "NORMAL"}
+            and str(fields.get("reasonSubCode", "")) in {"", "0"})
 
 
 def aware_utc(value: datetime | None = None) -> datetime:
@@ -419,6 +427,21 @@ class ResearchStateRepository:
         self.session.flush()
         return row
 
+    def mark_metadata_stale_if_current(
+        self, device_id: str, *, last_observed: datetime, detected_at: datetime
+    ) -> bool:
+        """An expired timer owns neither the content nor a newer observation."""
+        changed = self.session.query(MetadataState).filter_by(
+            device_id=device_id, updated_at=last_observed, stale=False,
+        ).update({MetadataState.stale: True}, synchronize_session=False)
+        if changed:
+            self.record_event(
+                device_id=device_id, domain="METADATA", code="METADATA_STALE",
+                message="Live metadata became stale.", occurred_at=detected_at,
+                evidence={"last_observed_at": isoformat(last_observed)},
+            )
+        return bool(changed)
+
     def upsert_provider_health(
         self,
         device_id: str,
@@ -540,7 +563,8 @@ class ResearchStateRepository:
         report_url: str | None,
         evidence: Any = None,
         observed_at: datetime | None = None,
-    ) -> ReportingState:
+    ) -> bool:
+        """Update each lease; return whether this acknowledgement merits a log row."""
         observed = aware_utc(observed_at)
         row = (
             self.session.query(ReportingState)
@@ -551,6 +575,7 @@ class ResearchStateRepository:
             .one_or_none()
         )
         previous_state = row.state if row is not None else None
+        last_success = row.last_success_at if row is not None else None
         if row is None:
             row = ReportingState(device_id=device_id, provider_id=provider_id)
             self.session.add(row)
@@ -567,20 +592,47 @@ class ResearchStateRepository:
         row.last_success_at = observed
         row.last_failure_json = None
         row.updated_at = observed
-        self.record_event(
-            device_id=device_id,
-            domain="REPORTING",
-            code="REPORT_OK",
-            message="Provider report accepted; playback state was not changed.",
-            evidence={
-                "previous_state": previous_state,
-                "next_due_at": isoformat(next_due_at),
-                **(dict(evidence) if isinstance(evidence, Mapping) else {}),
-            },
-            occurred_at=observed,
-        )
+        fields = evidence.get("fields") if isinstance(evidence, Mapping) else None
+        # The receiver may report every six seconds. Keep station/session
+        # boundaries and recovery, but only one steady heartbeat per window.
+        retain = (not _routine_receipt(fields) or previous_state != row.state or last_success is None or
+                  int(observed.timestamp()) // REPORT_HEARTBEAT_SAMPLE_SECONDS !=
+                  int(aware_utc(last_success).timestamp()) // REPORT_HEARTBEAT_SAMPLE_SECONDS)
+        if retain:
+            self.record_event(
+                device_id=device_id,
+                domain="REPORTING",
+                code="REPORT_OK",
+                message="Provider report accepted; playback state was not changed.",
+                evidence={
+                    "previous_state": previous_state,
+                    "next_due_at": isoformat(next_due_at),
+                    **(dict(evidence) if isinstance(evidence, Mapping) else {}),
+                },
+                occurred_at=observed,
+            )
         self.session.flush()
-        return row
+        return retain
+
+    def record_unattributed_report(
+        self, station_id: str, fields: Mapping[str, Any], observed: datetime,
+    ) -> bool:
+        # Do not invent an identity to group unknown peers. Only the sampled
+        # heartbeat is shared; lifecycle reports remain individually visible.
+        if _routine_receipt(fields):
+            recent = self.session.query(DiagnosticEvent.id).filter(
+                DiagnosticEvent.device_id.is_(None),
+                DiagnosticEvent.code == "UNATTRIBUTED_REPORT_OK",
+                DiagnosticEvent.occurred_at > observed - timedelta(seconds=REPORT_HEARTBEAT_SAMPLE_SECONDS),
+            ).first()
+            if recent is not None:
+                return False
+        self.record_event(
+            device_id=None, domain="REPORTING", code="UNATTRIBUTED_REPORT_OK",
+            message="Provider report accepted without a known device mapping.",
+            evidence={"station_id": station_id, "fields": fields}, occurred_at=observed,
+        )
+        return True
 
     def observe_reporting_contract(
         self,

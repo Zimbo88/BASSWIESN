@@ -23,6 +23,7 @@ REQUEST_ID_HEADER = "X-Request-ID"
 _CONTEXT: ContextVar[dict[str, str] | None] = ContextVar("basswiesn_correlation", default=None)
 _ID = re.compile(r"[a-f0-9]{32}\Z")
 _METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT"})
+_HOST = re.compile(r"(?:([a-zA-Z0-9.-]+)|\[([a-fA-F0-9:.]+)\])(?::\d{1,5})?", re.ASCII)
 Listener = Literal["web", "cloud", "debug"]
 
 
@@ -59,6 +60,20 @@ def request_id_from_scope(scope: Scope) -> str | None:
     state = scope.get("state", {})
     value = state.get("request_id") if isinstance(state, dict) else None
     return value if isinstance(value, str) and _ID.fullmatch(value) else None
+
+
+def route_template(scope: Scope) -> str:
+    """Only log the registered template; an actual target may embed credentials."""
+    route = getattr(scope.get("route"), "path", None)
+    return route if isinstance(route, str) else "<unmatched>"
+
+
+def diagnostic_host(value: str) -> str:
+    """Keep the routing host, not userinfo or arbitrary URL-shaped header data."""
+    if not value:
+        return ""
+    match = _HOST.fullmatch(value) if len(value) <= 261 else None
+    return (match[1] or match[2]).lower() if match else "<invalid>"
 
 
 class RequestObservability:
@@ -107,7 +122,6 @@ are deliberately absent. Unknown routes are a constant, not the requested URL.
                 outcome = "failed"
                 raise
             finally:
-                route = getattr(scope.get("route"), "path", None)
                 method = scope.get("method", "")
                 # Routine health and static/media polling still receive an ID,
                 # but do not force a synchronous fsync for every successful poll.
@@ -120,7 +134,7 @@ are deliberately absent. Unknown routes are a constant, not the requested URL.
                             "http_request_completed",
                             listener=self.listener,
                             method=method if method in _METHODS else "OTHER",
-                            route=route if isinstance(route, str) else "<unmatched>",
+                            route=route_template(scope),
                             status_code=status,
                             outcome=outcome,
                             duration_ms=max(0, int((time.monotonic() - started) * 1000)),

@@ -22,6 +22,11 @@ import signal
 import subprocess
 import time
 
+if __package__:
+    from .system_monitor import memory_status_from_meminfo
+else:  # Standalone systemd installation, with its sibling helper.
+    from system_monitor import memory_status_from_meminfo
+
 MAX_OUTPUT = 512 * 1024
 MAX_SEGMENT = 8 * 1024 * 1024
 MAX_TOTAL = 1024 * 1024 * 1024
@@ -33,6 +38,10 @@ SENSITIVE = re.compile(r"(?i)(?:\b(?:secrets?|password|passwd|authorization|cook
 def redact(line):
     if SENSITIVE.search(line) or re.fullmatch(r"[A-Za-z0-9+/=]{64,}", line.strip()):
         return "[sensitive log line omitted]"
+    # Older container logs may still contain request-targets with an encoded
+    # station contract or account identifier, even with no literal "token=".
+    if re.search(r'"\S+ \S+ HTTP/\d', line, re.IGNORECASE):
+        return "[HTTP access line omitted]"
     line = re.sub(r"(https?://)[^/\s@]+@", r"\1[credentials]@", line)
     line = re.sub(r"(https?://[^\s?<>\"]+)\?[^\s<>\"]+", r"\1?[query omitted]", line)
     return line[:8192]
@@ -81,7 +90,8 @@ def read_small(path, limit=65536):
 
 def host_sample(proc_root=Path("/proc"), sys_root=Path("/sys")):
     memory = {}
-    for line in read_small(proc_root / "meminfo").splitlines():
+    meminfo = read_small(proc_root / "meminfo")
+    for line in meminfo.splitlines():
         parts = line.split()
         if len(parts) >= 2 and parts[1].isdigit(): memory[parts[0].rstrip(":")] = int(parts[1])
     processes=[]
@@ -92,7 +102,8 @@ def host_sample(proc_root=Path("/proc"), sys_root=Path("/sys")):
             if key in {"Name", "State", "Pid", "PPid", "VmRSS", "VmSize", "Threads"}:
                 fields[key] = value.strip()
         if fields: processes.append(fields)
-    return {"memory_kib": memory, "load": read_small(proc_root / "loadavg", 256).strip(),
+    return {"memory_kib": memory, "memory_status": memory_status_from_meminfo(meminfo),
+            "load": read_small(proc_root / "loadavg", 256).strip(),
             "uptime": read_small(proc_root / "uptime", 256).strip(),
             "cpu_counters": read_small(proc_root / "stat", 32768),
             "pressure": {kind:read_small(proc_root / "pressure" / kind, 1024) for kind in ("cpu", "memory", "io")},

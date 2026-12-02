@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from basswiesn.app import db as app_db
+from basswiesn.app.repositories.research_state_repository import ResearchStateRepository, aware_utc
 from basswiesn.app.config import get_settings
 from basswiesn.app.models import (
     AirPlayReadinessState,
@@ -235,6 +236,63 @@ def test_disabled_runtime_does_not_create_metadata_background_task():
     asyncio.run(scenario())
 
 
+def test_stale_deadline_leaves_room_for_poll_and_never_overwrites_newer_readback(monkeypatch):
+    clock = [OBSERVED]
+    scheduled = []
+    runtime = ResearchRuntime(app_db.SessionLocal, clock=lambda: clock[0])
+    runtime.enable_event_tasks()
+    monkeypatch.setattr(runtime.metadata, "schedule", lambda _, **kw: scheduled.append(kw))
+
+    def fresh(title):
+        with app_db.SessionLocal() as db:
+            ResearchStateRepository(db).upsert_metadata(
+                "TIMER", MetadataSnapshot(track=title, updated_at=clock[0], stale=False),
+            )
+            db.commit()
+
+    fresh("before")
+    assert runtime.schedule_metadata_staleness("TIMER")
+    first = scheduled.pop()
+    clock[0] += timedelta(seconds=get_settings().playback_keepalive_interval_seconds + 2)
+    assert first["due_at"] > clock[0]
+    fresh("after")
+    observed_at = clock[0]
+    clock[0] = first["due_at"]
+    asyncio.run(first["callback"]())  # Old process/timer, newer DB snapshot.
+    with app_db.SessionLocal() as db:
+        assert not db.query(MetadataState).one().stale
+        assert not db.query(DiagnosticEvent).filter_by(code="METADATA_STALE").count()
+
+    next_timer = scheduled.pop()
+    clock[0] = next_timer["due_at"] + timedelta(seconds=3)
+    asyncio.run(next_timer["callback"]())
+    asyncio.run(next_timer["callback"]())  # Duplicate timer creates no extra event.
+    with app_db.SessionLocal() as db:
+        row = db.query(MetadataState).one()
+        event = db.query(DiagnosticEvent).filter_by(code="METADATA_STALE").one()
+        assert row.stale and row.track == "after"
+        assert aware_utc(row.updated_at) == observed_at
+        assert aware_utc(event.occurred_at) == clock[0]
+        assert json.loads(event.evidence_json)[0]["last_observed_at"] == observed_at.isoformat()
+
+
+def test_retention_paces_backlog_without_purging_recent_history():
+    runtime = ResearchRuntime(app_db.SessionLocal, clock=lambda: OBSERVED)
+    with app_db.SessionLocal() as db:
+        db.add_all([
+            DiagnosticEvent(event_id=str(i), code="REPORT_OK", occurred_at=OBSERVED - timedelta(days=90))
+            for i in range(501)
+        ])
+        db.add(DiagnosticEvent(event_id="recent", code="REPORT_OK", occurred_at=OBSERVED))
+        db.commit()
+    assert runtime.run_retention_once()["diagnostic_events"] == 500
+    assert runtime._next_retention_delay() == 60
+    assert runtime.run_retention_once()["diagnostic_events"] == 1
+    assert runtime._next_retention_delay() == 24 * 3600
+    with app_db.SessionLocal() as db:
+        assert db.query(DiagnosticEvent).one().event_id == "recent"
+
+
 def test_retention_removes_only_files_inside_artwork_cache(tmp_path: Path):
     cache_root = tmp_path / "data" / "media" / "artwork-cache"
     cache_root.mkdir(parents=True)
@@ -320,7 +378,7 @@ def test_runtime_rehydrates_locally_marks_metadata_stale_and_runs_retention():
             provenance="PROVIDER",
             confidence=90,
             stale=False,
-            updated_at=now - timedelta(seconds=301),
+            updated_at=now - timedelta(hours=1),
         )
     )
     db.add(

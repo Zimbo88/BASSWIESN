@@ -196,6 +196,7 @@ def test_keepalive_projects_subsystem_health_without_changing_playback(
             retry_count=1 if reporting_state == "RETRY_WAIT" else 0,
             last_http_status=503 if reporting_state == "RETRY_WAIT" else 200,
             last_success_at=now if reporting_state == "SUCCESS" else None,
+            updated_at=now,
         )
     )
     db.commit()
@@ -231,6 +232,165 @@ def test_keepalive_projects_subsystem_health_without_changing_playback(
     assert playback.state == "PLAYING"
     assert playback.provider_health == expected_provider_health
     assert ReadOnlyPlayingClient.gets == ["/now_playing", "/volume"]
+    assert ReadOnlyPlayingClient.posts == []
+    db.close()
+
+
+@pytest.mark.parametrize(
+    ("old_subsystem", "expected_evidence_type"),
+    [("reporting", "REPORTING_HEALTH"), ("metadata", "METADATA_HEALTH")],
+)
+def test_previous_playback_binding_evidence_cannot_degrade_new_session(
+    old_subsystem: str,
+    expected_evidence_type: str,
+):
+    now = datetime(2030, 1, 2, tzinfo=UTC)
+    provider_id = "LOCAL_INTERNET_RADIO"
+    db = app_db.SessionLocal()
+    device = _device_with_runtime(
+        db,
+        f"KEEPOLD{old_subsystem.upper()}160",
+        now=now,
+        providers={
+            provider_id: {
+                "source_observed": True,
+                "visible_in_sources": True,
+                "service_observed": True,
+                "service_available": True,
+            }
+        },
+    )
+    runtime = {
+        "providers": {
+            provider_id: {
+                "source_observed": True,
+                "visible_in_sources": True,
+                "service_observed": True,
+                "service_available": True,
+            }
+        },
+        "playback_keepalive": {
+            "playing": True,
+            "last_source": provider_id,
+            "playback_started_at": (now - timedelta(minutes=5)).isoformat(),
+        },
+    }
+    save_runtime_state(db, device.device_id, runtime)
+    db.add(
+        MetadataState(
+            device_id=device.device_id,
+            provider=provider_id,
+            source=provider_id,
+            track="Previous session",
+            provenance="PROVIDER",
+            confidence=90,
+            stale=old_subsystem == "metadata",
+            updated_at=now - timedelta(minutes=10),
+        )
+    )
+    db.add(
+        ReportingState(
+            device_id=device.device_id,
+            provider_id=provider_id,
+            state="RETRY_WAIT" if old_subsystem == "reporting" else "SUCCESS",
+            queue_depth=1 if old_subsystem == "reporting" else 0,
+            retry_count=1 if old_subsystem == "reporting" else 0,
+            last_http_status=503 if old_subsystem == "reporting" else 200,
+            updated_at=now - timedelta(minutes=10),
+        )
+    )
+    db.commit()
+    ReadOnlyPlayingClient.posts = []
+    ReadOnlyPlayingClient.gets = []
+
+    result = asyncio.run(
+        run_playback_keepalive_for_device(
+            device,
+            db,
+            now=now,
+            client_factory=ReadOnlyPlayingClient,
+        )
+    )
+    provider = (
+        db.query(ProviderHealthState)
+        .filter(
+            ProviderHealthState.device_id == device.device_id,
+            ProviderHealthState.provider_id == provider_id,
+        )
+        .one()
+    )
+    evidence = json.loads(provider.evidence_json)
+    subsystem = next(row for row in evidence if row.get("type") == expected_evidence_type)
+    boundary = next(row for row in evidence if row.get("type") == "PLAYBACK_BINDING_BOUNDARY")
+
+    assert result["provider_health"] == "HEALTHY"
+    assert provider.cause == "ALL_OBSERVED_PROVIDER_SIGNALS_OK"
+    assert subsystem["current_playback_binding"] is False
+    assert boundary["firmware_process_generation"] == "NOT_ESTABLISHED"
+    assert ReadOnlyPlayingClient.posts == []
+    db.close()
+
+
+@pytest.mark.parametrize("old_service_available", [False, True])
+def test_previous_playback_provider_readback_is_not_current_evidence(
+    old_service_available: bool,
+):
+    now = datetime(2030, 1, 2, tzinfo=UTC)
+    provider_id = "LOCAL_INTERNET_RADIO"
+    db = app_db.SessionLocal()
+    device = _device_with_runtime(db, "KEEPOLDPROVIDER160", now=now)
+    save_runtime_state(
+        db,
+        device.device_id,
+        {
+            "providers": {
+                provider_id: {
+                    "source_observed": True,
+                    "visible_in_sources": True,
+                    "service_observed": True,
+                    "service_available": old_service_available,
+                    "last_seen": (now - timedelta(minutes=10)).isoformat(),
+                }
+            },
+            "playback_keepalive": {
+                "playing": True,
+                "last_source": provider_id,
+                "playback_started_at": (now - timedelta(minutes=5)).isoformat(),
+            },
+        },
+    )
+    ReadOnlyPlayingClient.posts = []
+    ReadOnlyPlayingClient.gets = []
+
+    result = asyncio.run(
+        run_playback_keepalive_for_device(
+            device,
+            db,
+            now=now,
+            client_factory=ReadOnlyPlayingClient,
+        )
+    )
+    provider = (
+        db.query(ProviderHealthState)
+        .filter(
+            ProviderHealthState.device_id == device.device_id,
+            ProviderHealthState.provider_id == provider_id,
+        )
+        .one()
+    )
+    evidence = json.loads(provider.evidence_json)
+    provider_readback = next(
+        row
+        for row in evidence
+        if row.get("type") == "PERSISTED_RADIO_PROVIDER_READBACK"
+    )
+
+    assert result["provider_health"] == "DEGRADED"
+    assert provider.cause == "INSUFFICIENT_OR_PARTIAL_EVIDENCE"
+    assert provider_readback["source_observed"] is False
+    assert provider_readback["service_observed"] is False
+    assert provider_readback["service_available"] is None
+    assert provider_readback["current_playback_binding"] is False
     assert ReadOnlyPlayingClient.posts == []
     db.close()
 

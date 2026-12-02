@@ -294,7 +294,9 @@ def apply_research_retention(
         ids = _limited_ids(query, model, remaining) if remaining else []
         count = 0
         if ids:
-            count = int(db.query(model).filter(model.id.in_(ids)).delete(synchronize_session=False) or 0)
+            # Eligibility may change between selection and deletion. Keep the
+            # original predicates, e.g. never purge a re-opened queue item.
+            count = int(query.filter(model.id.in_(ids)).delete(synchronize_session=False) or 0)
             remaining -= count
         deleted[key] = count
 

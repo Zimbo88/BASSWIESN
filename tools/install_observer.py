@@ -46,8 +46,10 @@ def main():
     data=args.data_dir.resolve(strict=True)
     if not data.is_dir(): parser.error("Expected existing BASSWIESN data directory")
     source=Path(__file__).with_name("pi_observer.py")
+    helper=source.with_name("system_monitor.py")
     digest=hashlib.sha256(source.read_bytes()).hexdigest()
-    print(json.dumps({"install":args.install, "observer_sha256":digest, "retention_days":14, "budget_gib":1,
+    print(json.dumps({"install":args.install, "observer_sha256":digest,
+                      "memory_helper_sha256":hashlib.sha256(helper.read_bytes()).hexdigest(), "retention_days":14, "budget_gib":1,
                       "reserve_mib":512, "radio_requests":0}))
     if not args.install: return
     if os.geteuid() != 0: parser.error("Installation requires sudo")
@@ -62,9 +64,10 @@ def main():
     base.mkdir(exist_ok=True, mode=0o700); output.mkdir(exist_ok=True, mode=0o700)
     backup=base / ("install-backup-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"))
     backup.mkdir(mode=0o700)
-    for target in (base/"pi_observer.py", base/"config.json", unit):
+    for target in (base/"pi_observer.py", base/"system_monitor.py", base/"config.json", unit):
         if target.is_symlink(): raise PermissionError("Refusing symlink installation file")
         if target.exists(): shutil.copy2(target, backup/target.name)
+    (base/"system_monitor.py").write_bytes(helper.read_bytes())
     (base/"pi_observer.py").write_bytes(source.read_bytes())
     (base/"config.json").write_text(json.dumps({"data_dir":str(data), "output_dir":str(output)}))
     unit.write_text(UNIT); unit.chmod(0o644)

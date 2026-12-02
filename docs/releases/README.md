@@ -1,11 +1,12 @@
 # What changed in each version?
 
-Start with [5.0.0](5.0.0/RELEASE_NOTES_5.0.0.md) for the current improvements
+Start with [5.0.1](5.0.1/RELEASE_NOTES_5.0.1.md) for the current improvements
 and the remaining LAB boundaries. For installation, use the
 [main README](../../README.md#quick-install), not an old release's commands.
 
 | Version | Main changes |
 |---|---|
+| [5.0.1](5.0.1/RELEASE_NOTES_5.0.1.md) | Playback recovery, more accurate setup readback and diagnostics, and reduced log growth |
 | [5.0.0](5.0.0/RELEASE_NOTES_5.0.0.md) | Optional display/boot patches and recovery, verified remote fixes, engineering/security work and reproducible packages; AirPlay, DLNA and updater remain LAB |
 | [3.0.2](3.0.2/RELEASE_NOTES_3.0.2.md) | Clearer help and diagnosis, offline LAB practice, display profiles, local-day statistics and reading options |
 | [3.0.1](3.0.1/RELEASE_NOTES_3.0.1.md) | Local help/workbench development included in 3.0.2; no separate public release |

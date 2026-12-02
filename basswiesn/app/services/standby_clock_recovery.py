@@ -20,6 +20,27 @@ from basswiesn.app.services.protected_devices import is_protected_device, requir
 STANDBY_CLOCK_CONFIRMATION = "BASSWIESN STANDBY CLOCK"
 
 
+def _classify_clock_readback(
+    *, readback_ok: bool, readback_enabled: bool | None
+) -> tuple[str, bool, bool]:
+    """Classify only what ``/clockDisplay`` can actually establish.
+
+    ``userEnable=true`` confirms the persisted display configuration.  It
+    does not expose APServer's independent NTP synchronization state and
+    therefore cannot prove that the clock is currently visible.  An explicit
+    ``false`` after the write is a read-back mismatch; an unparseable but
+    otherwise successful response still needs manual verification.
+    """
+
+    if not readback_ok:
+        return "failed", False, False
+    if readback_enabled is False:
+        return "failed", False, False
+    if readback_enabled is True:
+        return "manual_verification_required", True, True
+    return "manual_verification_required", False, True
+
+
 def _parse_clock_enabled(xml_text: str) -> bool | None:
     if not xml_text or len(xml_text) > 64_000:
         return None
@@ -71,7 +92,12 @@ def standby_clock_status(db: Session, device: Device) -> dict[str, Any]:
             if not enabled
             else "model has no confirmed display/clock capability"
         ),
-        "warning": "Read-back entscheidet ueber Erfolg; falls Firmware den Status nicht bestaetigt, ist manuelle Sichtpruefung erforderlich.",
+        "warning": (
+            "Read-back bestaetigt nur die gespeicherte clockDisplay-Konfiguration. "
+            "APServer stellt seinen NTP-Synchronisationszustand nicht ueber diesen "
+            "Endpunkt bereit; die sichtbare Standby-Uhr erfordert daher immer eine "
+            "manuelle Sichtpruefung."
+        ),
     }
 
 
@@ -184,22 +210,30 @@ async def restore_standby_clock(db: Session, device: Device, *, confirmation: st
     )
     readback_enabled = _parse_clock_enabled(readback.payload) if readback.ok else None
     job.readback_json = json.dumps({"ok": readback.ok, "enabled": readback_enabled, "error": readback.error}, ensure_ascii=False)
-    if readback_enabled is True:
-        job.status = "restored"
-        event_type = "standby_clock_restore_completed"
-    elif readback.ok:
-        job.status = "manual_verification_required"
-        event_type = "standby_clock_restore_completed"
-    else:
-        job.status = "failed"
-        event_type = "standby_clock_restore_failed"
+    job.status, configuration_confirmed, manual_verification_required = (
+        _classify_clock_readback(
+            readback_ok=readback.ok,
+            readback_enabled=readback_enabled,
+        )
+    )
+    event_type = (
+        "standby_clock_restore_failed"
+        if job.status == "failed"
+        else "standby_clock_restore_completed"
+    )
+    if readback.ok and readback_enabled is False:
+        job.error = "clockDisplay read-back mismatch: userEnable is false"
+    elif not readback.ok:
         job.error = readback.error or readback.error_class or "clockDisplay read-back failed"
     job.result_json = json.dumps(
         {
             "write_ok": True,
             "readback_ok": readback.ok,
             "readback_enabled": readback_enabled,
-            "manual_verification_required": readback_enabled is not True,
+            "configuration_confirmed": configuration_confirmed,
+            "visible_clock_confirmed": False,
+            "ntp_sync_observed": False,
+            "manual_verification_required": manual_verification_required,
         },
         ensure_ascii=False,
     )

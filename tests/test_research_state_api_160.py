@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from basswiesn.app import db as app_db
 from basswiesn.app.db import get_db
 from basswiesn.app.db.migrations import ensure_schema_baseline
-from basswiesn.app.models import Device, MetadataState, RequestLog, ReportingState, Setting, Station
+from basswiesn.app.models import Device, DiagnosticEvent, MetadataState, RequestLog, ReportingState, Setting, Station
 from basswiesn.app.repositories.research_state_repository import ResearchStateRepository
 from basswiesn.app.routers import cloud, research_state
 from basswiesn.app.services.airplay_readiness import assess_airplay_readiness
@@ -375,6 +375,61 @@ def test_orion_station_metadata_and_reporting_are_real_separate_contracts(state_
     assert "unconfirmedField" not in logged
 
 
+@pytest.mark.parametrize("mapped", [True, False])
+def test_reporting_samples_routine_receipts_but_keeps_stop_and_progress(state_app, monkeypatch, mapped):
+    app, factory = state_app
+    _seed(factory)
+    headers = {"x-basswiesn-device-id": "STATE160"} if mapped else {}
+    clock = [datetime(2030, 1, 1, tzinfo=UTC)]
+    class ReportClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0]
+    monkeypatch.setattr(cloud, "datetime", ReportClock)
+    progress = []
+    from basswiesn.app.services import live_radio_reconnect
+    monkeypatch.setattr(live_radio_reconnect, "observe_report", lambda db, req, dev, station, fields: progress.append(fields["timeIntoTrack"]))
+    app.state.live_radio_reconnect = object()
+    with TestClient(app) as client:
+        # Simulate a clock-window boundary as well as a real six-second tick.
+        for seconds, kind, reason in [
+            (0, "START", ""), (6, "TIMED", ""), (12, "TIMED", "NORMAL"),
+            (900, "TIMED", ""), (906, "TIMED", "ERROR"), (912, "STOP", "FINISH"),
+        ]:
+            clock[0] = ReportClock(2030, 1, 1, tzinfo=UTC) + timedelta(seconds=seconds)
+            response = client.post(
+                "/bmx/orion/reporting/station/sample", headers=headers,
+                json={"eventType": kind, "reason": reason, "timeIntoTrack": seconds},
+            )
+            assert response.status_code == 200 and response.json()["nextReportIn"] == 6
+    with factory() as db:
+        code = "REPORT_OK" if mapped else "UNATTRIBUTED_REPORT_OK"
+        assert db.query(DiagnosticEvent).filter_by(code=code).count() == 4
+        assert db.query(RequestLog).filter_by(service="orion-reporting").count() == 4
+        if mapped:
+            assert progress == [0, 6, 12, 900, 906, 912]
+            state = db.query(ReportingState).one()
+            assert state.last_success_at.replace(tzinfo=UTC) == clock[0]
+            assert state.next_due_at.replace(tzinfo=UTC) == clock[0] + timedelta(seconds=6)
+        else:
+            assert progress == [] and not db.query(ReportingState).count()
+
+
+def test_reporting_records_recovery_even_within_same_heartbeat_window(state_app):
+    _, factory = state_app
+    now = datetime(2030, 1, 1, tzinfo=UTC)
+    with factory() as db:
+        db.add(ReportingState(device_id="STATE160", provider_id="test", state="DEGRADED",
+                              retry_count=2, last_success_at=now - timedelta(seconds=12)))
+        db.commit()
+        repo = ResearchStateRepository(db)
+        assert repo.record_reporting_success("STATE160", "test", observed_at=now,
+            next_due_at=now + timedelta(seconds=6), report_url=None,
+            evidence={"fields": {"eventType": "TIMED"}})
+        assert db.query(ReportingState).one().state == "RECOVERED"
+        assert db.query(DiagnosticEvent).filter_by(code="REPORT_OK").count() == 1
+
+
 def test_orion_station_switch_does_not_leak_previous_runtime_metadata(state_app):
     app, factory = state_app
     _seed(factory)
@@ -574,7 +629,10 @@ def test_expired_transient_airplay_evidence_cannot_remain_ready(state_app):
     assert payload["provenance"] == "READ_ONLY_RUNTIME_COLLECTOR"
 
 
-def test_explicit_airplay_probe_is_targeted_read_only_and_marks_inference(state_app, monkeypatch):
+@pytest.mark.parametrize("source_status", ["READY", "UNAVAILABLE"])
+def test_explicit_airplay_probe_records_source_without_inferring_prerequisite_gates(
+    state_app, monkeypatch, source_status
+):
     app, factory = state_app
     db: Session = factory()
     db.add(
@@ -600,7 +658,7 @@ def test_explicit_airplay_probe_is_targeted_read_only_and_marks_inference(state_
             calls.append(path)
             return {
                 "/info": '<info deviceID="AIRPLAY-SM2"><type>SoundTouch 20 Series III</type><components><component><softwareVersion>27.0.6.46330.5043500 build</softwareVersion></component></components><moduleType>sm2</moduleType><variant>spotty</variant></info>',
-                "/sources": '<sources><sourceItem source="AIRPLAY" status="READY"/></sources>',
+                "/sources": f'<sources><sourceItem source="AIRPLAY" status="{source_status}"/></sources>',
                 "/capabilities": '<capabilities><capability name="AIRPLAY"/></capabilities>',
             }[path]
 
@@ -626,10 +684,10 @@ def test_explicit_airplay_probe_is_targeted_read_only_and_marks_inference(state_
     assert payload["product_id"] == "0X093B"
     assert payload["platform"] == "SM2"
     assert payload["source_visible"] is True
-    assert payload["auth_hardware_detected"] is True
-    assert payload["sts_registered"] is True
+    assert payload["auth_hardware_detected"] is None
+    assert payload["sts_registered"] is None
     assert payload["mdns_visible"] is True
-    assert payload["blocking_stage"] == "PAIRING"
+    assert payload["blocking_stage"] == "AUTH_HARDWARE"
     assert payload["label"] == "Teilweise bereit"
     assert payload["provenance"] == "EXPLICIT_READ_ONLY_HTTP_TARGETED_MDNS"
     assert payload["expires_at"] is not None
@@ -642,10 +700,25 @@ def test_explicit_airplay_probe_is_targeted_read_only_and_marks_inference(state_
         for row in payload["evidence"]
     )
     assert any(row.get("mdns_scanned") is True for row in payload["evidence"])
-    assert any(
-        row.get("auth_hardware_and_sts_inferred") is True
-        for row in payload["evidence"]
+    source_evidence = next(
+        row for row in payload["evidence"]
+        if row.get("source") == "airplay_source_registration"
     )
+    assert source_evidence == {
+        "source": "airplay_source_registration",
+        "registered": True,
+        "visible": True,
+        "status": source_status,
+        "statuses": [source_status],
+        "evidence_level": "RUNTIME_OBSERVATION",
+    }
+    sources_evidence = next(
+        row for row in payload["evidence"]
+        if row.get("endpoint") == "/sources"
+    )
+    assert sources_evidence["airplay_registered"] is True
+    assert sources_evidence["airplay_visible"] is True
+    assert sources_evidence["airplay_source_status"] == source_status
 
 
 def test_explicit_airplay_probe_stops_after_identity_mismatch(state_app, monkeypatch):

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 import json
 
 import pytest
@@ -14,11 +15,164 @@ from basswiesn.app.services.ssdp_discovery import (
     rediscover_device_by_id,
 )
 from basswiesn.app.services.playback_keepalive import (
+    _attempt_rediscovery,
+    _rediscovery_due,
+    _rediscovery_interval_seconds,
     run_playback_keepalive_for_device,
 )
 
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.mark.parametrize(
+    ("failures", "seconds"),
+    [
+        (0, 300),
+        (1, 300),
+        (2, 300),
+        (3, 900),
+        (5, 900),
+        (6, 1800),
+        (600, 1800),
+        (-1, 300),
+        (True, 300),
+        ("invalid", 300),
+    ],
+)
+def test_rediscovery_cadence_is_prompt_then_bounded(failures, seconds):
+    keepalive = {"rediscovery_failure_count": failures}
+    assert _rediscovery_interval_seconds(keepalive) == seconds
+    now = datetime(2030, 1, 1, 12, tzinfo=UTC)
+    keepalive["last_rediscovery_attempt_at"] = (now - timedelta(seconds=seconds - 1)).isoformat()
+    assert _rediscovery_due(keepalive, now) is False
+    keepalive["last_rediscovery_attempt_at"] = (now - timedelta(seconds=seconds)).isoformat()
+    assert _rediscovery_due(keepalive, now) is True
+
+
+def test_failed_and_verified_rediscovery_persist_cadence_without_device_write():
+    device_id = "A1B2C3D4E5F6"
+    db = app_db.SessionLocal()
+    device = Device(device_id=device_id, name="Offline", ip_address="192.0.2.47")
+    db.add(device)
+    db.commit()
+    calls = []
+
+    async def missed(_db, requested_id):
+        calls.append(requested_id)
+        return {"status": "not_found", "verified": False, "unicast_attempted": False}
+
+    async def verified(_db, requested_id):
+        calls.append(requested_id)
+        return {"status": "endpoint_verified", "verified": True, "unicast_attempted": True}
+
+    start = datetime(2030, 1, 1, 12, tzinfo=UTC)
+    for index in range(3):
+        result = asyncio.run(
+            _attempt_rediscovery(
+                db,
+                device,
+                now=start + timedelta(minutes=5 * index),
+                handler=missed,
+            )
+        )
+        assert result["verified"] is False
+    row = db.query(RuntimeState).filter_by(key=runtime_state_key(device_id)).one()
+    keepalive = json.loads(row.value)["playback_keepalive"]
+    assert keepalive["rediscovery_failure_count"] == 3
+    assert keepalive["next_rediscovery_interval_seconds"] == 900
+    assert _rediscovery_due(keepalive, start + timedelta(minutes=24)) is False
+    assert _rediscovery_due(keepalive, start + timedelta(minutes=25)) is True
+
+    result = asyncio.run(
+        _attempt_rediscovery(
+            db,
+            device,
+            now=start + timedelta(minutes=25),
+            handler=verified,
+        )
+    )
+    row = db.query(RuntimeState).filter_by(key=runtime_state_key(device_id)).one()
+    keepalive = json.loads(row.value)["playback_keepalive"]
+    assert result["verified"] is True
+    assert keepalive["rediscovery_failure_count"] == 0
+    assert keepalive["next_rediscovery_interval_seconds"] == 300
+    assert _rediscovery_due(keepalive, start + timedelta(minutes=25)) is False
+    assert calls == [device_id, device_id, device_id, device_id]
+    db.close()
+
+
+def test_future_rediscovery_timestamp_does_not_suppress_recovery_forever():
+    now = datetime(2030, 1, 1, 12, tzinfo=UTC)
+    keepalive = {
+        "rediscovery_failure_count": 99,
+        "last_rediscovery_attempt_at": (now + timedelta(hours=4)).isoformat(),
+    }
+    assert _rediscovery_due(keepalive, now) is True
+
+
+def test_authoritative_keepalive_readback_resets_rediscovery_cadence_without_ssdp_or_write():
+    device_id = "A1B2C3D4E5F6"
+    db = app_db.SessionLocal()
+    device = Device(
+        device_id=device_id,
+        name="Online",
+        ip_address="192.0.2.47",
+        reachable=True,
+        failure_count=0,
+    )
+    db.add(device)
+    db.add(
+        RuntimeState(
+            key=runtime_state_key(device_id),
+            value=json.dumps(
+                {
+                    "playback_keepalive": {
+                        "rediscovery_failure_count": 17,
+                        "next_rediscovery_interval_seconds": 1800,
+                        "last_rediscovery_attempt_at": "2029-12-31T12:00:00+00:00",
+                    }
+                }
+            ),
+        )
+    )
+    db.commit()
+
+    class ReadbackOnly:
+        gets = []
+        posts = []
+
+        def __init__(self, _ip_address):
+            pass
+
+        async def get_xml(self, endpoint):
+            self.gets.append(endpoint)
+            if endpoint == "/now_playing":
+                return '<nowPlaying source="STANDBY"><playStatus>STOP_STATE</playStatus></nowPlaying>'
+            if endpoint == "/volume":
+                return "<volume><actualvolume>1</actualvolume></volume>"
+            raise AssertionError(f"unexpected endpoint {endpoint}")
+
+        async def post_xml(self, endpoint, _body):
+            self.posts.append(endpoint)
+            raise AssertionError("authoritative keepalive readback must not write")
+
+    result = asyncio.run(
+        run_playback_keepalive_for_device(
+            device,
+            db,
+            now=datetime(2030, 1, 1, 12, tzinfo=UTC),
+            client_factory=ReadbackOnly,
+        )
+    )
+    row = db.query(RuntimeState).filter_by(key=runtime_state_key(device_id)).one()
+    keepalive = json.loads(row.value)["playback_keepalive"]
+    assert result["ok"] is True
+    assert keepalive["rediscovery_failure_count"] == 0
+    assert keepalive["next_rediscovery_interval_seconds"] == 300
+    assert ReadbackOnly.gets == ["/now_playing", "/volume"]
+    assert ReadbackOnly.posts == []
+    db.close()
 
 
 def _candidate(device_id: str, ip_address: str) -> SSDPCandidate:
@@ -100,6 +254,8 @@ def test_targeted_rediscovery_updates_verified_ip_and_closes_circuit(monkeypatch
     assert runtime["paused"] is False
     assert runtime["next_retry_at"] == ""
     assert runtime["circuit_state"] == "closed"
+    assert runtime["rediscovery_failure_count"] == 0
+    assert runtime["next_rediscovery_interval_seconds"] == 300
     assert runtime["rediscovered_from_ip"] == old_ip
     assert runtime["rediscovered_to_ip"] == new_ip
 

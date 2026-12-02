@@ -27,6 +27,11 @@ OBSERVATION_TTL = 600
 # manual checks; no adapter is constructed and no diagnosis triggers recovery.
 GUIDANCE = {
     "CACHED_OFFLINE": ("connection", "identity", "current_connection"),
+    "ASYMMETRIC_CONNECTIVITY": (
+        "asymmetric_connectivity",
+        "verify_control_path",
+        "callback_not_recovery",
+    ),
     "SOURCE_INVALID": ("source", "source_mapping", "stream_cause"),
     "STREAM_NOT_ALIVE": ("stream", "stream_evidence", "provider_cause"),
     "PLAYBACK_ATTENTION": ("playback", "first_event", "hardware_cause"),
@@ -173,6 +178,8 @@ def cached_snapshot(db, device, *, now=None):
                        "availability": code(r.availability), **stamp(r.updated_at, now)} for i, r in enumerate(providers)],
         "reporting": [{"slot": i + 1, "state": code(r.state), "queue_depth": r.queue_depth,
                        "retry_count": r.retry_count, "http_status": r.last_http_status,
+                       "last_success_at": iso(r.last_success_at),
+                       "last_success_age_seconds": age(r.last_success_at, now),
                        **stamp(r.updated_at, now)} for i, r in enumerate(reports)],
         "restrictions": [{"slot": i + 1, "timer_enabled": r.timer_enabled,
                           "inactivity_timeout_s": r.inactivity_timeout_s,
@@ -192,6 +199,23 @@ def diagnose(snapshot):
     device, health, playback = snapshot["device"], snapshot["health"], snapshot["playback"]
     if not device["cached_reachable"]:
         add("CACHED_OFFLINE", "CONTROL", device)
+        failed_at = device.get("observed_at")
+        ingress_after_failure = next(
+            (
+                report
+                for report in snapshot["reporting"]
+                if report.get("last_success_at")
+                and report.get("last_success_age_seconds") is not None
+                and failed_at
+                and report["last_success_at"] >= failed_at
+            ),
+            None,
+        )
+        if ingress_after_failure is not None:
+            # A provider callback proves only that this radio-to-server path
+            # worked at that time. It must never clear the cached direct API
+            # failure, reset backoff or trigger discovery/recovery by itself.
+            add("ASYMMETRIC_CONNECTIVITY", "CONNECTIVITY", ingress_after_failure)
     if health:
         if health["source_valid"] is False:
             add("SOURCE_INVALID", "PLAYBACK", health)

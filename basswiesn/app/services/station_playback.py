@@ -43,13 +43,27 @@ class StationPlaybackError(Exception):
         super().__init__(str(detail["code"]))
 
 
+# Static firmware control flow gives source deactivation and source activation
+# their own five-second acknowledgement timers.  Confirmation must span both
+# phases plus scheduler/HTTP margin; this changes only readback duration, never
+# the single-shot /select write policy.
+SOURCE_ACK_PHASE_TIMEOUT_SECONDS = 5.0
+STATION_READBACK_INTERVAL_SECONDS = 0.5
+STATION_READBACK_MARGIN_SECONDS = 2.0
+STATION_READBACK_ATTEMPTS = int(
+    (2 * SOURCE_ACK_PHASE_TIMEOUT_SECONDS + STATION_READBACK_MARGIN_SECONDS)
+    / STATION_READBACK_INTERVAL_SECONDS
+)
+
+
 async def play_station(
     db: Session, device: Device, station: Station, xml: str, *,
     client_factory: Callable[[Device], XmlClient], guard: Callable[[Session, Device], None],
     safe_volume: int | None = None, target_volume: int | None = None,
     participants: Sequence[Device] | None = None, trigger: str = "stream",
     trigger_type: str = "station", internal_event: bool = False,
-    attempts: int = 20, interval: float = 0.5,
+    attempts: int = STATION_READBACK_ATTEMPTS,
+    interval: float = STATION_READBACK_INTERVAL_SECONDS,
 ) -> dict[str, Any]:
     devices = list(participants) if participants is not None else [device]
     if device not in devices or len({item.device_id for item in devices}) != len(devices):

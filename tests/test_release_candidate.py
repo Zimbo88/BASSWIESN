@@ -17,7 +17,7 @@ def test_release_candidate_version_is_consistent_across_read_only_status_api():
         version = client.get("/api/version").json()
         readiness = client.get("/api/readiness").json()
 
-    assert __version__ == "5.0.0"
+    assert __version__ == "5.0.1"
     assert health["version"] == __version__
     assert version["version"] == __version__
     assert version["build_type"] == "Stable Release"

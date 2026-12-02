@@ -1,7 +1,7 @@
 # BASSWIESN Setup Guide
 
-**BASSWIESN 5.0.0.** This guide covers installation, safe upgrades and integrated
-radio setup. Use the versioned 5.0.0 package linked in the README. Opening the
+**BASSWIESN 5.0.1.** This guide covers installation, safe upgrades and integrated
+radio setup. Use the versioned package linked in the README. Opening the
 web interface does not automatically upgrade or patch existing radios.
 
 This guide describes the normal end-user setup flow. BASSWIESN is an
@@ -231,5 +231,5 @@ Local administrator authentication is opt-in. Configure it explicitly using the
 not protected by a login merely because authentication code is installed.
 
 For release-specific behavior and known limitations, see
-[the 5.0.0 candidate notes](docs/releases/5.0.0/RELEASE_NOTES_5.0.0.md). Advanced diagnostics and LAB
+[the 5.0.1 release notes](docs/releases/5.0.1/RELEASE_NOTES_5.0.1.md). Advanced diagnostics and LAB
 features are documented directly in the corresponding Web UI sections.
