@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BASSWIESN · Statusanzeigen</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/status.css">
+  <script type="module" src="/status.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="eyebrow">BASSWIESN / DISPLAY LAB / OFFLINE</div>
+  <h1>Was zeigt das Radio jetzt?</h1>
+  <p>Entwürfe für 128 × 100 Pixel. Keine Originalbilder, kein Firmwaretest, keine Verbindung zu Radios.</p>
+  <nav><a href="/">Emulator</a> · <a href="/review">Wiedergabe und Uhr</a> · <a href="/boot">Startbild</a></nav>
+</header>
+<main>
+  <section class="panel" aria-labelledby="context">
+    <h2 id="context">Wann darf der Entwurf erscheinen?</h2>
+    <label for="profile">Gerät und Zustand simulieren</label>
+    <select id="profile">
+      <option value="managed">BASSWIESN aktiv</option>
+      <option value="original">Original / unbekannt</option>
+      <option value="headless">Ohne Display</option>
+      <option value="update">Update / Rückbau</option>
+    </select>
+    <p id="decision" role="status"></p>
+    <label for="scenario">Anzeigetest</label>
+    <select id="scenario">
+      <option value="gallery">Alle 12 Entwürfe</option>
+      <option value="download">Ersteinrichtung</option>
+      <option value="setup">Setup fortsetzen</option>
+      <option value="idle">Ein ohne Quelle</option>
+    </select>
+    <fieldset id="conditions" hidden>
+      <legend>Simulierter Bildwechsel</legend>
+      <label for="language">Displaysprache</label>
+      <select id="language">
+        <option value="de">Deutsch</option><option value="en">English</option>
+        <option value="fr">Français</option><option value="it">Italiano</option>
+        <option value="es">Español</option><option value="nl">Nederlands</option>
+        <option value="unknown">Nicht geprüft</option>
+      </select>
+      <label for="condition">Vorrang / Zustand</label>
+      <select id="condition">
+        <option value="normal">Kein anderer Hinweis</option>
+        <option value="overlay">Lautstärke</option>
+        <option value="battery">Akkuwarnung</option>
+        <option value="update">Firmwareupdate</option>
+        <option value="restore">Wiederherstellung</option>
+        <option value="stale">Veralteter Bildauftrag</option>
+        <option value="mismatch">Anderer Bildschirm</option>
+      </select>
+    </fieldset>
+    <p class="hint">Nur Vorschläge für geprüfte Anzeigen. Unklare Zustände, Warnungen und unbekannte Sprachvarianten behalten die Originalanzeige.</p>
+    <h2>Unverändert lassen</h2>
+    <ul>
+      <li>Firmwareupdate, Fehlercodes und Wiederherstellung</li>
+      <li>Werkseinstellungen und Tastenkombinationen</li>
+      <li>Temperatur, Akku, Stromversorgung</li>
+      <li>Lautstärke, Stumm und Geräteinformationen</li>
+    </ul>
+  </section>
+  <section aria-label="Statusentwürfe">
+    <div id="gallery"></div>
+    <p class="boundary" id="original" hidden></p>
+  </section>
+</main>
+<footer>Die Nummern bezeichnen Textressourcen, Zustände oder Bildschirme, keine Fehlercodes. Nur bei den ersten drei Entwürfen ist hier die Zuordnung zum jeweiligen App-Hinweis belegt. Schrift und Laufweiten sind angenähert.</footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "generator": "uv 0.13.4",
+  "resolution": "universal, Python >=3.11; wheels required at installation",
+  "schema_version": 1,
+  "sha256": {
+    "requirements-dev.in": "2f85076c8494b70ee0cbd034133f809d583056b49be4fa9fd665b51ba0946580",
+    "requirements-dev.lock": "3aace7b6010a0f63b55235af403386d0b5976afb50360cf2009ff5d441ebb470",
+    "requirements.in": "956e198bc49da47499902d8814347dc3baae2c6732c95a3d82ca9c6eb441a9d0",
+    "requirements.lock": "3eca7064e92fdadf13dc27307055d64d0456a247990c60af56b3930105fbc06c"
+  }
+}

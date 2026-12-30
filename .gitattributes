@@ -1,0 +1,5 @@
+# Unified-diff context lines deliberately contain one leading space, including
+# empty source lines. Preserve those patch bytes; ordinary source stays checked.
+modules/airplay-bridge/native/*.patch whitespace=-blank-at-eol
+# The last context line is an empty source line, required by the patch hunk.
+modules/airplay-bridge/native/timed-first-title.patch whitespace=-blank-at-eol,-blank-at-eof

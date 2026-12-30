@@ -1,0 +1,276 @@
+diff --git a/audio.h b/audio.h
+--- a/audio.h
++++ b/audio.h
+@@ -119,4 +119,6 @@
+ int basswiesn_bind_player(const void *player);
+ void basswiesn_stage_volume(const void *player, int32_t anchor, int32_t current);
++int basswiesn_take_level(const void *player);
++void basswiesn_accepted_level(const void *player);
+ int basswiesn_send_owned_volume(const void *player, int fd, const uint8_t *packet, uint32_t length);
+ uint64_t basswiesn_title_time(void);
+diff --git a/audio_basswiesn.c b/audio_basswiesn.c
+--- a/audio_basswiesn.c
++++ b/audio_basswiesn.c
+@@ -233,4 +233,8 @@
+   int32_t anchor, current;
+   int writable;
++  int producer_fd;
++  uint64_t feedback_deadline;
++  uint64_t feedback_sequence;
++  uint8_t feedback_reply[38];
+ } bwvl;
+
+@@ -239,4 +243,65 @@
+ }
+
++/* The event thread, not the PCM writer, consumes a bounded return record
++ * on this exact producer connection. The writer retires bwvl under the
++ * same lock before closing on failure, END or shutdown. No extra fd, no
++ * network wait and no volume callback while holding the audio lock. */
++int basswiesn_take_level(const void *player) {
++  int level = 0;
++  int old_cancel;
++  if (!player || pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old_cancel))
++    return 0;
++  if (!pthread_mutex_trylock(&bw_state.mutex)) {
++    if (bw_state.player == player && bw_state.initialized && bw_state.active &&
++        !bw_state.failed && !bw_state.shutdown && bwvl.writable && bwvl.producer_fd >= 0 &&
++        bwvl.generation && bwvl.generation == bw_state.session_generation &&
++        bwvl.sequence && bwvl.delivered == bwvl.sequence && bwvl.current != BWVL_MUTE) {
++      uint8_t bytes[39], expected[29] = {'B', 'W', 'R', 'L', 1};
++      bw_put_u64(expected + 5, bw_state.process_epoch);
++      bw_put_u64(expected + 13, bwvl.generation);
++      bw_put_u64(expected + 21, bwvl.sequence);
++      struct timespec stamp;
++      if (recv(bwvl.producer_fd, bytes, sizeof(bytes), MSG_DONTWAIT) == 38 &&
++          !memcmp(bytes, expected, sizeof(expected)) && bytes[37] >= 1 && bytes[37] <= 100 &&
++          clock_gettime(CLOCK_MONOTONIC, &stamp) == 0) {
++        uint64_t deadline = 0;
++        for (size_t i = 29; i < 37; ++i)
++          deadline = deadline * 256 + bytes[i];
++        uint64_t now = (uint64_t)stamp.tv_sec * UINT64_C(1000000000) + stamp.tv_nsec;
++        if (deadline > bwvl.feedback_deadline && deadline > now &&
++            deadline - now <= UINT64_C(700000000)) {
++          bwvl.feedback_deadline = deadline;
++          bwvl.feedback_sequence = bwvl.sequence;
++          memcpy(bwvl.feedback_reply, bytes, 38);
++          memcpy(bwvl.feedback_reply, "BWRA", 4);
++          level = bytes[37];
++        }
++      }
++    }
++    pthread_mutex_unlock(&bw_state.mutex);
++  }
++  pthread_setcancelstate(old_cancel, NULL);
++  return level;
++}
++
++/* A sender may accept dvlc without echoing a volume parameter. Report
++ * only acceptance of the original record, never a new slider gesture. */
++void basswiesn_accepted_level(const void *player) {
++  int old_cancel;
++  if (!player || pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old_cancel))
++    return;
++  if (!pthread_mutex_trylock(&bw_state.mutex)) {
++    if (bw_state.player == player && bw_state.active && !bw_state.failed &&
++        !bw_state.shutdown && bwvl.writable && bwvl.feedback_sequence &&
++        bwvl.feedback_sequence == bwvl.sequence && bwvl.delivered == bwvl.sequence &&
++        bwvl.generation == bw_state.session_generation && bwvl.current != BWVL_MUTE) {
++      bwvl.feedback_sequence = 0;
++      (void)basswiesn_send_owned_volume(player, bwvl.producer_fd, bwvl.feedback_reply, 38);
++    }
++    pthread_mutex_unlock(&bw_state.mutex);
++  }
++  pthread_setcancelstate(old_cancel, NULL);
++}
++
+ void basswiesn_stage_volume(const void *player, int32_t anchor, int32_t current) {
+   if (!player || (current != BWVL_MUTE && (current < -30000000 || current > 0)) ||
+@@ -404,4 +469,5 @@
+       !bw_state.failed && !bw_state.shutdown)
+     basswiesn_send_owned_title(bw_state.player, fd, bwmd.bytes, (uint32_t)bwmd.size);
++  bwvl.producer_fd = fd;
+   bwvl.writable = 1;
+   bwmd_retire_locked();
+diff --git a/ap2_event_receiver.c b/ap2_event_receiver.c
+--- a/ap2_event_receiver.c
++++ b/ap2_event_receiver.c
+@@ -26,4 +26,8 @@
+
+ #include "ap2_event_receiver.h"
++#ifdef CONFIG_BASSWIESN
++#include "audio.h"
++#include "rtsp.h"
++#endif
+ #include "common.h"
+ #include "player.h"
+@@ -180,4 +184,50 @@
+ }
+
++#ifdef CONFIG_BASSWIESN
++/* Only the event thread of the current PTP player may notify its own
++ * sender. A successful response proves neither a gain nor a UI change.
++ * Cancellation must not strand a shared lock. */
++static void bw_feedback_free(void *request) {
++  plist_free(request);
++}
++
++static void bw_feedback_tick(rtsp_conn_info *conn) {
++  int level = 0;
++  int old_cancel;
++  if (!conn || config.output != &audio_basswiesn ||
++      pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old_cancel))
++    return;
++  if (!pthread_rwlock_tryrdlock(&principal_conn_lock)) {
++    if (principal_conn == conn && conn->airplay_type == ap_2 &&
++        conn->airplay_stream_category == ptp_stream && conn->event_channel_fd > 0 &&
++        conn->ap2_pairing_context.event_cipher_bundle.cipher_ctx &&
++        conn->ap2_pairing_context.control_cipher_bundle.cipher_ctx &&
++        conn->ap2_pairing_context.control_cipher_bundle.is_encrypted)
++      level = basswiesn_take_level(conn);
++    pthread_rwlock_unlock(&principal_conn_lock);
++  }
++  pthread_setcancelstate(old_cancel, NULL);
++  if (!level)
++    return;
++
++  plist_t request = plist_new_dict();
++  if (!request)
++    return;
++  pthread_cleanup_push(bw_feedback_free, request);
++  plist_t params = plist_new_dict();
++  if (params) {
++    double value = level / 100.0;
++    plist_dict_set_item(params, "volume", plist_new_real(value));
++    plist_dict_set_item(request, "params", params);
++    plist_dict_set_item(request, "volume", plist_new_real(value));
++    plist_dict_set_item(request, "type", plist_new_string("sendMediaRemoteCommand"));
++    plist_dict_set_item(request, "value", plist_new_string("dvlc"));
++    if (ap2_event_port_post_command(conn, request) > 0)
++      basswiesn_accepted_level(conn);
++  }
++  pthread_cleanup_pop(1);
++}
++#endif
++
+ void *ap2_event_receiver(void *arg) {
+   rtsp_conn_info *conn = (rtsp_conn_info *)arg;
+@@ -203,5 +253,8 @@
+     while (1) {
+       usleep(100000);
++#ifdef CONFIG_BASSWIESN
++      bw_feedback_tick(conn);
++#endif
+     };
+
+     debug(3, "Connection %d: AP2 Event Receiver RTP thread starting \"normal\" exit.",
+diff --git a/audio.h b/audio.h
+--- a/audio.h
++++ b/audio.h
+@@ -118,4 +118,5 @@
+ extern audio_output audio_basswiesn;
+ int basswiesn_bind_player(const void *player);
++int basswiesn_active_player(const void *player);
+ void basswiesn_stage_volume(const void *player, int32_t anchor, int32_t current);
+ int basswiesn_take_level(const void *player);
+diff --git a/audio_basswiesn.c b/audio_basswiesn.c
+--- a/audio_basswiesn.c
++++ b/audio_basswiesn.c
+@@ -92,4 +92,5 @@
+   int failed;
+   int last_error;
++  int disconnect_pending;
+   char socket_path[sizeof(((struct sockaddr_un *)0)->sun_path)];
+   char instance_id[BW_MAX_INSTANCE_BYTES + 1U];
+@@ -481,4 +482,9 @@
+   bw_state.last_error = error_number == 0 ? EIO : error_number;
+   bw_clear_queue_locked();
++  /* The writer owns its fd, even during a long pause with no new PCM.
++   * Keep this request across prepare(): a replacement BEGIN may already
++   * be queued by the time the writer wakes up. A fault is not END. */
++  bw_state.disconnect_pending = 1;
++  pthread_cond_signal(&bw_state.available);
+ }
+
+@@ -646,5 +652,5 @@
+
+     pthread_mutex_lock(&bw_state.mutex);
+-    while (bw_state.queue_count == 0 && !bw_state.shutdown) {
++    while (bw_state.queue_count == 0 && !bw_state.shutdown && !bw_state.disconnect_pending) {
+       if (bwvl_try_locked(descriptor) == 0) {
+         pthread_cond_wait(&bw_state.available, &bw_state.mutex);
+@@ -665,4 +671,12 @@
+       }
+     }
++    if (bw_state.disconnect_pending) {
++      bw_state.disconnect_pending = 0;
++      pthread_mutex_unlock(&bw_state.mutex);
++      if (descriptor >= 0)
++        close(descriptor);
++      descriptor = -1;
++      continue;
++    }
+     if (bw_state.queue_count == 0 && bw_state.shutdown) {
+       pthread_mutex_unlock(&bw_state.mutex);
+@@ -699,5 +713,7 @@
+     slot->state = BW_SLOT_FREE;
+     slot->packet_length = 0;
+-    if (send_result != 0)
++    /* A failed in-flight send on a retired socket must not clear a
++     * replacement session queued since the original failure. */
++    if (send_result != 0 && !bw_state.disconnect_pending)
+       bw_fail_locked(send_error);
+     pthread_mutex_unlock(&bw_state.mutex);
+@@ -750,4 +766,5 @@
+   bw_state.sequence = 0;
+   bw_state.shutdown = 0;
++  bw_state.disconnect_pending = 0;
+   bw_state.configured = 0;
+   bw_state.prepare_pending = 0;
+@@ -810,6 +827,14 @@
+   return -1;
+ }
+
++int basswiesn_active_player(const void *player) {
++  pthread_mutex_lock(&bw_state.mutex);
++  int active = player && player == bw_state.player && bw_state.initialized &&
++               bw_state.active && !bw_state.failed && !bw_state.shutdown;
++  pthread_mutex_unlock(&bw_state.mutex);
++  return active;
++}
++
+ int basswiesn_bind_player(const void *player) {
+   int bound = 0;
+   pthread_mutex_lock(&bw_state.mutex);
+diff --git a/rtsp.c b/rtsp.c
+--- a/rtsp.c
++++ b/rtsp.c
+@@ -2445,6 +2445,28 @@
+ void handle_teardown_2(rtsp_conn_info *conn, __attribute__((unused)) rtsp_message *req,
+                        rtsp_message *resp) {
+
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++  /* A bodyless TEARDOWN may retire only this receiver's active audio
++   * principal. Never infer a disconnect from pause, flush, an event peer
++   * or a nonempty payload that failed to parse. Let RTSP cleanup stop
++   * the player; only that player's normal stop callback may emit END. */
++  if (req->contentlength == 0) {
++    const char *length = msg_get_header(req, "Content-Length");
++    if ((!length || !strcmp(length, "0")) && bwcmd_ptp(conn) &&
++        (conn->type == 96 || conn->type == 103) &&
++        pthread_rwlock_tryrdlock(&principal_conn_lock) == 0) {
++      int owned = principal_conn == conn && basswiesn_active_player(conn);
++      pthread_rwlock_unlock(&principal_conn_lock);
++      if (owned) {
++        msg_add_header(resp, "Connection", "close");
++        conn->stop = 1;
++      }
++    }
++    resp->respcode = 200;
++    return;
++  }
++#endif
++
+   bwvl_reset_connection(conn);
+ #if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
+   bwcmd_clear(conn);

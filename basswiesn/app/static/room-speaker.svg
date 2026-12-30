@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 306" fill="none">
+  <defs>
+    <linearGradient id="top" x1=".1" y1="0" x2=".8" y2="1">
+      <stop stop-color="#aaa9a6"/><stop offset=".25" stop-color="#666765"/>
+      <stop offset="1" stop-color="#242426"/>
+    </linearGradient>
+    <linearGradient id="body">
+      <stop stop-color="#171719"/><stop offset=".03" stop-color="#454546"/>
+      <stop offset=".1" stop-color="#393939"/><stop offset=".68" stop-color="#222224"/>
+      <stop offset=".83" stop-color="#1b1b1c"/><stop offset=".93" stop-color="#0b0b0d"/>
+      <stop offset="1" stop-color="#1c1c1e"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#131313"/><stop offset=".12" stop-color="#353535"/><stop offset=".86" stop-color="#121214"/>
+      <stop offset="1" stop-color="#040405"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".25" y2="1">
+      <stop stop-color="#3b3b3c"/><stop offset=".5" stop-color="#141416"/><stop offset="1" stop-color="#070709"/>
+    </linearGradient>
+    <pattern id="perforations" width="4" height="3.5" patternUnits="userSpaceOnUse">
+      <path d="M1 1.4h.02m1.98 1.7h.02" stroke="#fff" opacity=".14" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M1 1h.02M3 2.7h.02" stroke="#000" opacity=".86" stroke-width="1.75" stroke-linecap="round"/>
+    </pattern>
+    <radialGradient id="shadow">
+      <stop stop-color="#000" stop-opacity=".85"/><stop offset="1" stop-opacity="0"/>
+    </radialGradient>
+    <path id="grill" d="M70 73Q70 63 86 65L489 78Q511 78 531 69L566 53Q574 49 574 63V212Q573 223 560 228L519 248Q509 253 487 252L88 241Q70 240 70 227Z"/>
+    <rect id="key" width="25" height="10" rx="3" fill="#222" stroke="#878787" stroke-width=".8"/>
+  </defs>
+  <ellipse fill="url(#shadow)" cx="346" cy="248" rx="296" ry="40"/>
+  <ellipse fill="url(#shadow)" cx="310" cy="254" rx="235" ry="21"/>
+  <path fill="#101012" d="M90 230L565 211L565 232L510 259L92 248Z"/>
+  <path fill="url(#edge)" d="M70 64L574 44V218Q574 228 557 234L517 253Q507 258 484 257L86 246Q70 246 70 232Z"/>
+  <use href="#grill" fill="url(#body)"/>
+  <use href="#grill" fill="url(#perforations)"/>
+  <path fill="url(#top)" d="M70 65Q71 57 90 51L151 31Q165 26 181 27L555 39Q589 41 558 54L529 68Q512 76 490 76Z"/>
+  <path stroke="#b5b5b5" stroke-width="1.5" d="M72 64L492 77Q512 77 529 69L570 50"/>
+  <g transform="matrix(1 .031 -1.6 .57 246 40)">
+    <use href="#key"/><use href="#key" x="30"/><use href="#key" x="60"/>
+    <use href="#key" x="90"/><use href="#key" x="120"/><use href="#key" x="150"/>
+  </g>
+  <g transform="translate(220 96) skewY(1.7)">
+    <rect width="138" height="76" rx="4" fill="url(#glass)" stroke="#0a0a0a" stroke-width="2"/>
+    <path d="M30 38h9m6-4v8m5-15v22m5-16v10m5-23v36m5-30v24m5-18v12m5-20v28m5-23v18m5-13v8m5-19v30m5-19v8m6-4h8"
+          stroke="#fafafa" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

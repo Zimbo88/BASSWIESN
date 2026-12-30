@@ -1,0 +1,27 @@
+# Build only from a review-pinned local runtime image and the staged context.
+# No dependency installation or network operation is part of this layer.
+ARG BASSWIESN_TIMED_BASE
+FROM ${BASSWIESN_TIMED_BASE}
+
+USER 0:0
+# Avahi checks its compiled-in account even with --no-drop-root. Remap that
+# exact account inside this image so every process can stay unprivileged.
+RUN test "$(id -u avahi)" = 86 && test "$(id -g avahi)" = 86 && \
+    ! grep -Eq '^[^:]+:[^:]*:10001:' /etc/passwd /etc/group && \
+    sed -i -e 's/^avahi:\([^:]*\):86:86:/avahi:\1:10001:10001:/' /etc/passwd && \
+    sed -i -e 's/^avahi:\([^:]*\):86:/avahi:\1:10001:/' /etc/group && \
+    test "$(id -u avahi)" = 10001 && test "$(id -g avahi)" = 10001 && \
+    rm -f /etc/avahi/services/ssh.service /etc/avahi/services/sftp-ssh.service && \
+    mkdir -p /run/avahi-daemon /run/basswiesn-ap2 /run/basswiesn-ap2-config && \
+    chown 10001:10001 /run/avahi-daemon /run/basswiesn-ap2 && \
+    chmod 0700 /run/avahi-daemon /run/basswiesn-ap2
+
+COPY --chown=0:0 python/ /opt/basswiesn-ap2/python/
+COPY --chown=0:0 timed-python-code-manifest.json /opt/basswiesn-ap2/runtime/timed-python-code-manifest.json
+RUN chmod 0444 /opt/basswiesn-ap2/runtime/timed-python-code-manifest.json
+
+WORKDIR /opt/basswiesn-ap2/python
+USER 10001:10001
+# Keep verification-only behavior by default. Activation is an explicit,
+# separate invocation inside an externally provisioned, restricted namespace.
+ENTRYPOINT ["/usr/bin/python3.12", "-E", "-B", "-S", "/opt/basswiesn-ap2/runtime/verify_runtime.py"]

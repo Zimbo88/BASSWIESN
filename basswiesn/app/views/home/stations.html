@@ -1,0 +1,97 @@
+            <section class="view" id="view-stations">
+              <div class="page-head"><h2>Stations</h2><button class="command" id="reload-stations">Reload</button></div>
+              <div class="station-tools">
+                <details id="station-playlist" class="quick-station lab-only" data-blocked="{{ blocked_suffixes }}" hidden>
+                  <summary>LAB · M3U / PLS</summary>
+                  <p class="muted-copy" id="playlist-help"></p>
+                  <div class="settings-form">
+                    <label><span id="playlist-file-label"></span><input id="playlist-file" type="file" accept=".m3u,.pls" aria-describedby="playlist-help"></label>
+                    <label><span id="playlist-list-label"></span><select id="playlist-list" size="5" disabled></select></label>
+                    <button class="command" id="playlist-apply" type="button" disabled></button>
+                    <p class="form-message" id="playlist-status" role="status"></p>
+                  </div>
+                </details>
+                <details id="podcast-preview" class="quick-station lab-only" hidden data-authored-copy></details>
+                <details id="station-alternatives" class="quick-station lab-only" hidden></details>
+                <form class="toolbar-form" id="station-form"><input name="name" aria-label="Station Name" placeholder="Station Name" required><input name="stream_url" aria-label="Stream URL" placeholder="Stream URL" required><input name="image_url" aria-label="Bild URL" placeholder="Bild URL"><button class="command" type="submit">Save station</button></form>
+                <p id="station-save-status" role="status" data-authored-copy></p>
+                <form class="toolbar-form" id="station-play-form">
+                  <div><label for="station-play-device" data-i18n="radio">Radio</label><select id="station-play-device" name="device_id" required></select></div>
+                  <div><label for="station-play-select" data-i18n="station">Station</label><select id="station-play-select" name="station_id" required></select></div>
+                  <label><span id="station-start-label">Start volume (optional)</span><input id="station-play-safe-volume" name="safe_volume" type="number" min="0" max="5" placeholder="0–5"></label>
+                  <label class="toggle-line lab-only"><input name="dry_run" type="checkbox"><span data-i18n="preview_only">Preview only / do not run</span></label>
+                  <button class="command primary" type="submit" data-authored-copy>Play on radio</button>
+                </form>
+                <form class="toolbar-form upload-form" id="station-upload-form"><input name="name" aria-label="Station name" placeholder="Station name" required><input name="file" aria-label="Audio file" type="file" required><button class="command" type="submit">Upload file</button></form>
+                <p id="station-upload-status" role="status" aria-live="polite"></p>
+                <input class="search-input" id="station-search" aria-label="Search stations" placeholder="Search stations">
+              </div>
+              <div class="panel">
+                <p id="station-play-output" role="status" data-i18n-static>Choose a radio and station to test playback.</p>
+                <details id="station-play-details" class="lab-only" hidden><summary data-i18n="details">Show details</summary><pre id="station-play-data"></pre></details>
+                <table><thead><tr><th>Name</th><th>Stream</th><th>Image</th><th>Action</th></tr></thead><tbody id="stations-table"></tbody></table>
+              </div>
+              <div class="split lab-only"><section class="panel feature-limited"><h3>Native radio station search</h3><p class="muted-copy">Manual only</p><form id="native-station-search-form" class="settings-form"><label>Radio<select id="native-station-device" name="device_id" required></select></label><label>Source<input name="source" value="TUNEIN"></label><label>Source account<input name="sourceAccount" placeholder="optional account"></label><label>Search<input name="query" placeholder="Jazz" required></label><label class="toggle-line"><input name="dry_run" type="checkbox" checked>Preview only</label><button class="command" type="submit">Search via radio</button></form></section><section class="panel feature-limited"><h3>Native add station</h3><p class="muted-copy">Manual only</p><form id="native-station-add-form" class="settings-form"><label>Radio<select id="native-station-add-device" name="device_id" required></select></label><label>Source<input name="source" value="TUNEIN"></label><label>Source account<input name="sourceAccount" placeholder="optional account"></label><label>Token<input name="token" placeholder="station token" required></label><label>Name<input name="name" placeholder="Station name" required></label><label class="toggle-line"><input name="dry_run" type="checkbox" checked>Preview only</label><button class="command" type="submit">Add native station</button></form></section></div><div class="panel lab-only feature-limited"><h3>Native station result</h3><p class="muted-copy">Manual only</p><pre id="native-station-output" data-i18n-static>Verwendet /searchStation und /addStation. Der ausgewählte Dienst muss auf dem Radio als READY registriert sein.</pre></div>
+            </section>
+
+            <section class="view easy-hidden" id="view-media">
+              <div class="page-head"><h2>Media/NAS</h2><button class="command" id="reload-media">Reload</button></div>
+              <details id="dlna-guide" class="panel" data-authored-copy hidden><summary></summary></details>
+              <details class="panel audio-specs" data-authored-copy hidden></details>
+              <section class="panel" id="dlna-library-panel"></section>
+              <details id="local-media-queue" class="panel lab-only" hidden data-authored-copy></details>
+              <details class="lab-only" id="media-technical-details"><summary>Technical details</summary>
+              <div class="split">
+                <section class="panel"><h3>DLNA / NAS Probe</h3><form id="media-server-form" class="settings-form"><label>Radio<select id="media-device-select" name="device_id" required></select></label><label class="toggle-line"><input name="dry_run" type="checkbox" checked>Preview only</label><button class="command primary" type="submit">List media servers</button></form><pre id="media-server-output">Liest /listMediaServers. Diese Abfrage verändert das Radio nicht.</pre></section>
+                <section class="panel"><h3>Media capabilities</h3><pre id="media-capabilities-output">Loading...</pre></section>
+              </div>
+              <div class="split">
+                <section class="panel"><h3>NAS playlist / collection</h3><form id="media-playlist-form" class="settings-form"><label>Name<input name="name" placeholder="80er Sammlung" required></label><label>Source type<select name="source_type"><option value="DLNA">DLNA/NAS</option><option value="LOCAL_FOLDER">Local folder served by basswiesn</option><option value="HTTP_PLAYLIST">HTTP playlist URL</option></select></label><label>URI<input name="uri" placeholder="dlna://server/container or http://nas/playlist.m3u"></label><label>Browse local file/folder<input id="media-local-browser" type="file" webkitdirectory multiple></label><label>Notes<input name="notes" placeholder="Kinderzimmer Hörspiele, 80er Musik, Gutenachtgeschichten"></label><button class="command" type="submit">Save collection</button></form></section>
+                <section class="panel"><div class="panel-title-row"><h3>Saved media collections</h3><button class="command" id="clear-media-playlists" type="button">Sammlungen leeren</button></div><div id="media-playlists" class="event-list"></div></section>
+              </div>
+              <div class="panel"><h3>Services</h3><div id="service-catalog" class="event-list"></div></div>
+              </details>
+            </section>
+            <section class="view" id="view-presets">
+              <div class="page-head"><h2>Presets</h2><button class="command" id="reload-preset-data">Reload</button></div>
+              <div class="preset-builder">
+                <section class="panel preset-workbench">
+                  <h3>Preset Builder</h3>
+                  <form id="preset-form">
+                    <label>Radio<select name="device_id" id="preset-device-select" required></select></label>
+                    <fieldset class="slot-picker" aria-label="Preset slot">
+                      <legend>Slot</legend>
+                      <label><input type="radio" name="button" value="1" checked><span>Preset 1</span></label>
+                      <label><input type="radio" name="button" value="2"><span>Preset 2</span></label>
+                      <label><input type="radio" name="button" value="3"><span>Preset 3</span></label>
+                      <label><input type="radio" name="button" value="4"><span>Preset 4</span></label>
+                      <label><input type="radio" name="button" value="5"><span>Preset 5</span></label>
+                      <label><input type="radio" name="button" value="6"><span>Preset 6</span></label>
+                    </fieldset>
+                    <label>Station<select name="station_id" id="preset-station-select" required></select></label>
+                    <button class="command primary" type="submit">Preset auf Radio speichern</button>
+                    <p class="form-message" id="preset-form-status" role="status" aria-live="polite">Das Radio bestätigt jede Änderung per Readback.</p>
+                  </form>
+                  <details class="quick-station">
+                    <summary>Create stream station here</summary>
+                    <form id="quick-station-form" class="quick-grid">
+                      <input name="name" id="quick-station-name" aria-label="Station Name" placeholder="Station Name" required>
+                      <input name="stream_url" id="quick-station-url" aria-label="Stream URL" placeholder="Stream URL" required>
+                      <input name="image_url" id="quick-station-image" aria-label="Bild URL" placeholder="Bild URL">
+                      <button class="command" id="quick-station-add" type="submit">Create and select</button>
+                    </form>
+                    <p class="form-message" id="quick-station-message" role="status" data-authored-copy></p>
+                  </details>
+                </section>
+                <section class="panel preset-slots">
+                  <h3>Current Slots</h3>
+                  <div class="button-row"><button class="command" id="download-radio-presets" type="button">Vom Radio aktualisieren</button></div>
+                  <div class="slot-grid" id="preset-slot-grid"></div>
+                </section>
+              </div>
+              <div class="split"><section class="panel"><h3>Online-Sendersuche</h3><p class="muted-copy">Sender finden und direkt für den Preset Builder auswählen.</p><form id="online-search-form" class="toolbar-form"><input name="q" aria-label="Sender suchen" placeholder="Sender suchen" required><button class="command" type="submit">Suchen</button></form><p class="form-message" id="online-station-message" role="status"></p><div id="online-station-results" class="station-search-results"></div></section><section class="panel"><h3>Presets kopieren</h3><form id="preset-clone-form" class="settings-form"><label>Von Radio<select id="clone-source-device" name="source_device_id" required></select></label><label>Auf Radio<select id="clone-target-device" name="target_device_id" required></select></label><button class="command" type="submit">Alle Slots kopieren</button></form><pre id="preset-clone-output" data-i18n-static>Die Presets werden kopiert und anschließend auf dem Zielradio geprüft.</pre></section></div>
+              <section class="panel offline-preflight-panel easy-hidden"><div class="panel-title-row"><div><h3>Offline-Preflight</h3><p class="muted-copy">Nur Klassifizierung und optionale Serverprüfung. Keine Radioaktion und kein Hardwarebeweis.</p></div><button class="command" id="offline-preflight-run" type="button">Abhängigkeiten prüfen</button></div><label class="toggle-line"><input id="offline-preflight-probe" type="checkbox">Serverseitig den Stream testen (manueller Netzwerkrequest)</label><div id="offline-preflight-output" class="event-list"><div class="empty">Radio und Preset wählen, danach den Preflight starten.</div></div></section>
+              <div class="split easy-hidden"><section class="panel"><h3>Preset-Set speichern</h3><form id="preset-profile-form" class="settings-form"><label>Name<input name="name" placeholder="Standard Küche" required></label><label>Beschreibung<input name="description" placeholder="z.B. Alltag / Nachrichten / Musik"></label><div id="preset-profile-slots" class="profile-slot-grid"></div><button class="command primary" type="submit">Set speichern</button></form></section><section class="panel"><h3>Preset-Set auf Radio übertragen</h3><form id="preset-profile-apply-form" class="settings-form"><label>Preset-Set<select id="preset-profile-select" name="profile_id" required></select></label><label>Radio<select id="profile-apply-device" name="device_id" required></select></label><button class="command primary" type="submit">Jetzt übertragen</button></form><div id="preset-profile-list" class="event-list"></div></section></div>
+              <div class="panel easy-hidden"><h3>Last Result</h3><pre id="preset-result" data-i18n-static>No preset written in this session.</pre></div>
+              <div class="panel easy-hidden"><h3>Supported preset media types</h3><div id="media-types-list" class="media-grid"></div></div>
+            </section>

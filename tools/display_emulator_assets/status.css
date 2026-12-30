@@ -1,0 +1,19 @@
+body { max-width: 1380px; }
+nav, #decision { font-size: 15px; line-height: 1.6; }
+a { color: var(--accent); }
+li { margin-block: 10px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+ul { padding-left: 20px; }
+#decision { margin-bottom: 14px; }
+#conditions { min-width: 0; margin: 18px 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+#conditions legend { font-size: 13px; }
+#gallery.single { max-width: 420px; }
+main > section { width: 100%; min-width: 0; }
+#gallery { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,255px),1fr)); gap: 16px; }
+#gallery article { margin: 0; padding: 18px; }
+#gallery h3 { margin-block: 12px 4px; }
+#gallery p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+#gallery small { display: block; color: var(--accent); margin-top: 12px; font-size: 12px; }
+.screen { background: black; border: 1px solid #40505e; border-radius: 9px; padding: 12px; }
+.screen canvas { max-width: 256px; margin: auto; }
+footer { margin-top: 24px; }
+@media (min-width: 1051px) { main > .panel { position: sticky; top: 20px; } }

@@ -1,0 +1,117 @@
+
+        <!doctype html>
+        <html lang="de"><head><title>basswiesn</title>
+        <script src="/static/js/admin-client.js?{{ assets }}"></script>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="icon" href="/static/signal.svg?{{ assets }}" type="image/svg+xml">
+        <script src="/static/js/theme.js?{{ assets }}"></script>
+        <link rel="stylesheet" href="/static/app.css?{{ assets }}">
+        <link rel="stylesheet" href="/static/js/lab-tools/tools.css?{{ assets }}">
+        <link rel="stylesheet" href="/static/theme.css?{{ assets }}"></head>
+        <body class="easy-mode guided-hints">
+        <div class="app-shell" data-cloud-port="{{ cloud_port }}" data-debug-port="{{ debug_port }}" data-server-url="{{ local_base_url }}" data-cloud-base-url="{{ local_base_url }}" data-debug-base-url="{{ debug_base_url }}">
+          <header class="topbar">
+            <div class="brand" data-authored-copy><h1><button type="button" data-view-jump="dashboard"><img src="/static/signal.svg?{{ assets }}" alt="" width="40" height="40">BASSWIESN</button></h1></div>
+            <div class="top-clock" aria-label="Aktuelle Zeit und Server"><span id="clock-date">--.--.----</span><strong id="clock-time">--:--</strong><small id="server-identity">Version wird geladen · Host nicht gesetzt</small></div>
+            <label class="ui-mode-switch">Mode<select id="ui-mode-switch" aria-label="Interface mode"><option value="easy">Easy</option><option value="standard">Standard</option><option value="lab">LAB</option></select></label>
+            <label class="ui-mode-switch theme-switch"><span data-theme-label>Appearance</span><select data-theme-select aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <div class="page-navigation">
+            <nav class="topnav" aria-label="Hauptnavigation">
+              <button class="nav-button is-active" data-view="dashboard" data-easy>Start</button>
+              <button class="nav-button" data-view="devices" data-normal data-easy>Radios</button>
+              <button class="nav-button" data-view="controls" data-easy>Fernbedienung</button>
+              <button class="nav-button" data-view="presets" data-normal data-easy>Presets</button>
+              <button class="nav-button" data-view="stations">Sender</button>
+              <button class="nav-button" data-view="multiroom" data-easy>Multiroom</button>
+              <button class="nav-button" data-view="schedules" data-easy>Wecker Timer</button>
+              <button class="nav-button" data-view="setup" data-normal data-easy>Setup</button>
+              <button class="nav-button" data-view="device-settings" data-normal data-easy>Device Settings</button>
+              <button class="nav-button" data-view="radio-problems" data-normal data-easy>Probleme &amp; Hilfe</button>
+              <button class="nav-button" data-view="health" data-normal>Status &amp; Diagnose</button>
+              <button class="nav-button" data-view="features" data-normal>Funktionen &amp; Aktivierung</button>
+              <details class="advanced-nav"><summary>Mehr</summary><div>
+                <button class="nav-button lab-only" data-view="display" data-capability="display clockDisplay">Display</button>
+                <button class="nav-button easy-hidden" data-view="media">Musikbibliothek</button>
+                <button class="nav-button" data-view="backup">Sicherung</button>
+                <button class="nav-button lab-only" data-view="config">Technik</button>
+                <button class="nav-button lab-only" data-view="telnet">Telnet</button>
+                <button class="nav-button lab-only" data-view="debug">Protokoll</button>
+                <button class="nav-button lab-only" data-view="telemetry">Diagnose</button>
+                <button class="nav-button lab-only" data-view="lab">Labor</button>
+              </div></details>
+              <button class="nav-button" data-view="about" data-normal data-easy>Über BASSWIESN</button>
+              <button class="nav-button" data-view="system-settings" data-normal>Einstellungen</button>
+            </nav>
+            <select id="mobile-pages" data-authored-copy="true" aria-label="Menu" hidden></select>
+            </div>
+          </header>
+          <div class="app-toast" id="app-toast" role="status" aria-live="polite" hidden></div>
+          <main class="workspace">
+{% include "home/dashboard.html" %}
+{% include "home/setup.html" %}
+{% include "home/radios.html" %}
+{% include "home/stations.html" %}
+{% include "home/groups-and-timers.html" %}
+{% include "home/settings.html" %}
+{% include "home/diagnostics.html" %}
+{% include "home/lab-and-about.html" %}
+          </main>
+        </div>
+        <dialog class="modal-backdrop" id="first-run-warning" aria-labelledby="first-run-warning-title" hidden>
+          <section class="modal-card danger-panel">
+            <h2 id="first-run-warning-title" tabindex="-1" autofocus></h2>
+            <div id="first-run-warning-copy"></div>
+            <label class="toggle-line"><input id="first-run-warning-read" type="checkbox"><span id="first-run-warning-read-label"></span></label>
+            <label class="toggle-line"><input id="first-run-warning-never" type="checkbox"><span id="first-run-warning-never-label"></span></label>
+            <p id="first-run-warning-error" role="alert" hidden></p>
+            <button class="command danger" id="first-run-warning-ack" type="button" disabled></button>
+          </section>
+        </dialog>
+        <div class="modal-backdrop" id="operation-overlay" hidden><section class="modal-card"><button class="modal-close" id="operation-overlay-close" type="button" aria-label="Schliessen">×</button><h2 id="operation-title">Aktion</h2><p id="operation-radio"></p><ol class="operation-steps"><li data-operation-step="execute">ausgefuehrt</li><li data-operation-step="reboot">warte auf reboot</li><li data-operation-step="verify">pruefe</li><li data-operation-step="ok">ok</li></ol><strong id="operation-countdown"></strong></section></div>
+        <script src="/static/js/api.js?{{ assets }}"></script>
+        <script src="/static/js/ui-errors.js?{{ assets }}"></script>
+        <script src="/static/js/translations.js?{{ assets }}"></script>
+        <script src="/static/js/about.js?{{ assets }}"></script>
+        <script src="/static/js/about-story.js?{{ assets }}"></script>
+        <script src="/static/js/language-extension.js?{{ assets }}"></script>
+        <script src="/static/js/locale-301.js?{{ assets }}"></script>
+        <script src="/static/js/locale-302.js?{{ assets }}"></script>
+        <script src="/static/js/locale-radio.js?{{ assets }}"></script>
+        <script src="/static/js/help-content.js?{{ assets }}"></script>
+        <script src="/static/js/help.js?{{ assets }}"></script>
+        <link rel="stylesheet" href="/static/help.css?{{ assets }}">
+        <script src="/static/app.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/mobile-pages.mjs?{{ assets }}"></script>
+        <script type="module" src="/static/js/radio-problems.mjs?{{ assets }}"></script>
+        <script src="/static/js/dlna-library.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/dlna-guide.mjs?{{ assets }}"></script>
+        <script type="module" src="/static/js/audio-specs.mjs?{{ assets }}"></script>
+        <script type="module" src="/static/js/local-media-queue.js?{{ assets }}"></script>
+        <script src="/static/js/update-admin.js?{{ assets }}"></script>
+        <script src="/static/js/airplay-runtime.js?{{ assets }}"></script>
+        <script src="/static/js/airplay-timed.js?{{ assets }}"></script>
+        <script src="/static/js/lab-workbench.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/lab-tools/tools.mjs?{{ assets }}"></script>
+        <script src="/static/js/input-labels.js?{{ assets }}"></script>
+        <script src="/static/js/firmware-accessories.js?{{ assets }}"></script>
+        <script src="/static/js/firmware-lab.js?{{ assets }}"></script>
+        <script src="/static/js/radio-watch.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/audio-lab.mjs?{{ assets }}"></script>
+        <script type="module" src="/static/js/provider-search.mjs?{{ assets }}"></script>
+        <script type="module" src="/static/js/ma-player.mjs?{{ assets }}"></script>
+        <script src="/static/js/zone-observation.js?{{ assets }}"></script>
+        <script src="/static/js/native-media.js?{{ assets }}"></script>
+        <script src="/static/js/nas-compare.js?{{ assets }}"></script>
+        <script src="/static/js/smart-diagnostics.js?{{ assets }}"></script>
+        <script src="/static/js/smart-timeline.js?{{ assets }}"></script>
+        <script src="/static/js/smart-announcement.js?{{ assets }}"></script>
+        <script src="/static/js/smart-stereo.js?{{ assets }}"></script>
+        <script src="/static/js/smart-lab.js?{{ assets }}"></script>
+        <script src="/static/js/lab-learning.js?{{ assets }}"></script>
+        <script src="/static/js/media-lab.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/station-playlist.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/podcast-preview.js?{{ assets }}"></script>
+        <script type="module" src="/static/js/station-alternatives.js?{{ assets }}"></script>
+        <script src="/static/js/radio-patches.js?{{ assets }}"></script>
+        <script src="/static/js/accessibility.js?{{ assets }}"></script>
+        </body></html>

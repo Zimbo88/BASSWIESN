@@ -1,0 +1,177 @@
+#!/bin/sh
+# Explicit local SCM trial only. Never loaded at boot, no firmware replacement.
+set -eu
+umask 077
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+BASE=/mnt/nv/basswiesn-wifi-v2
+die() { printf 'REFUSED: %s\n' "$*" >&2; exit 1; }
+regular() { [ -f "$1" ] && [ ! -L "$1" ]; }
+hash() { sha256sum "$1" | cut -d' ' -f1; }
+deny_ip() {
+ addresses=$(ip -4 -o addr show) || die LOCAL_IP_UNKNOWN
+ found=no
+ for addr in $(printf '%s\n' "$addresses" | awk '{split($4,a,"/"); print a[1]}'); do
+  case " @DENIED_IPS@ " in *" $addr "*) die PROTECTED_ADDRESS;; esac
+  case "$addr" in
+   "@EXPECTED_IP@") found=yes;;
+   127.*) :;;
+   *) die ADDRESS_CHANGED;;
+  esac
+ done
+ # The radio may have lost its lease before the recovery decision.
+ [ "${1:-}" = precommit ] || [ "$found" = yes ] || die ADDRESS_CHANGED
+}
+identity() {
+ [ "$(id -u)" = 0 ] || die ROOT_REQUIRED
+ matched=no
+ for address in /sys/class/net/*/address; do
+  [ -f "$address" ] || continue
+  value=$(tr -d ':\n' < "$address" | tr a-f A-F)
+  case " @DENIED_IDS@ " in *" $value "*) die PROTECTED_DEVICE;; esac
+  [ "$value" != @IDENTITY@ ] || matched=yes
+ done
+ [ "$matched" = yes ] || die IDENTITY_MISMATCH
+ deny_ip "${1:-}"
+ [ "$(cat /proc/module_type)" = scm ] || die PLATFORM_MISMATCH
+ [ "$(cat /proc/variant)" = mojo ] || die VARIANT_MISMATCH
+ [ "$(awk '{print $NF}' /etc/FS_VERSION)" = '27.0.6.46330.5043500' ] || die FIRMWARE_MISMATCH
+ [ "$(hash /opt/Bose/BoseApp)" = @APP@ ] || die BOSEAPP_CHANGED
+ [ -d "$BASE" ] && [ ! -L "$BASE" ] || die PACKAGE_DIRECTORY
+ [ "$(stat -c %u "$BASE")" = 0 ] && [ "$(stat -c %a "$BASE")" = 700 ] || die PACKAGE_OWNERSHIP
+ for file in control.sh wifi-agent SHA256SUMS; do regular "$BASE/$file" || die PACKAGE_FILE; done
+ (cd "$BASE" && sha256sum -c SHA256SUMS >/dev/null) || die PACKAGE_INTEGRITY
+ [ "$(hash "$BASE/wifi-agent")" = @AGENT@ ] || die AGENT_HASH
+}
+lock() {
+ mkdir "$BASE/operation.lock" || die BUSY_OR_INTERRUPTED_OPERATION
+ trap 'rmdir "$BASE/operation.lock"' 0
+}
+check_stop() {
+ [ ! -e "$BASE/stop-request" ] && [ ! -L "$BASE/stop-request" ] || die STOP_REQUEST_PRESENT
+}
+snapshot() {
+ folder=$1
+ # A stopped trial still needs the operator's final readback.
+ [ "$folder" = "$BASE/END" ] || check_stop
+ mkdir "$folder" || die SNAPSHOT_EXISTS
+ for endpoint in info sources presets volume getZone now_playing; do
+  [ "$folder" = "$BASE/END" ] || check_stop
+  curl -q -fsS --max-filesize 262144 --connect-timeout 2 --max-time 3 --noproxy '*' --proto '=http' \
+   "http://127.0.0.1:8090/$endpoint" > "$folder/$endpoint.xml" || die READBACK_FAILED
+  [ -s "$folder/$endpoint.xml" ] || die EMPTY_READBACK
+ done
+ grep -q 'deviceID="@IDENTITY@"' "$folder/info.xml" || die API_IDENTITY_MISMATCH
+ grep -q '<type>SoundTouch 30</type>' "$folder/info.xml" || die MODEL_MISMATCH
+ grep -q '<nowPlaying [^>]*source="STANDBY"' "$folder/now_playing.xml" || die STANDBY_REQUIRED
+ # No topology guesses: require the observed empty-zone serialization.
+ compact=$(tr -d '\r\n' < "$folder/getZone.xml")
+ case "$compact" in '<zone />'|'<?xml version="1.0" encoding="UTF-8" ?><zone />') :;; *) die EMPTY_ZONE_REQUIRED;; esac
+ (cd "$folder" && sha256sum *.xml > SHA256SUMS && sha256sum -c SHA256SUMS >/dev/null)
+ cat /proc/sys/kernel/random/boot_id > "$folder/boot-id"
+ sync
+ [ "$folder" = "$BASE/END" ] || check_stop
+}
+baseline() {
+ (cd "$BASE/START" && sha256sum -c SHA256SUMS >/dev/null) || die BASELINE_HASH
+ cmp -s "$BASE/START/boot-id" /proc/sys/kernel/random/boot_id || die BOOT_CHANGED
+ regular "$BASE/offdevice-backup.receipt" || die OFFDEVICE_RECEIPT_MISSING
+ [ "$(cat "$BASE/offdevice-backup.receipt")" = "$(hash "$BASE/START/SHA256SUMS")" ] || die OFFDEVICE_RECEIPT_MISMATCH
+}
+recovery_ready() {
+ regular "$BASE/probe.pass" || die SUCCESSFUL_PROBE_REQUIRED
+ cmp -s "$BASE/probe.pass" /proc/sys/kernel/random/boot_id || die "$1"
+ # Observation is optional, but once started it needs its own clean finish.
+ if [ -e "$BASE/PRE-observe" ] || [ -L "$BASE/PRE-observe" ]; then
+  regular "$BASE/observe.pass" && cmp -s "$BASE/observe.pass" /proc/sys/kernel/random/boot_id || die OBSERVATION_INCOMPLETE
+ fi
+ [ ! -e "$BASE/recovery-used" ] && [ ! -L "$BASE/recovery-used" ] || die RECOVERY_ALREADY_USED
+}
+case "${1:-}" in
+gate)
+ # Called by the worker. Bind even a direct invocation to the controller
+ # process which owns the exclusive trial and took the snapshot.
+ case "${2:-}" in
+  --probe|--observe|--recover-once) stage=${2#--};;
+  precommit) stage=recover-once;;
+  *) die INVALID_STAGE;;
+ esac
+ case "${3:-}" in ''|*[!0-9]*) die INVALID_PARENT;; esac
+ [ -d "$BASE/operation.lock/$stage.$3" ] || die CONTROLLER_REQUIRED
+ check_stop; identity "$2"; baseline
+ if [ "$stage" = recover-once ]; then
+  recovery_ready BOOT_CHANGED
+ fi
+ if [ "$2" = precommit ]; then
+  snapshot "$BASE/PRE-WRITE"
+  for endpoint in presets volume getZone; do
+   cmp -s "$BASE/START/$endpoint.xml" "$BASE/PRE-WRITE/$endpoint.xml" || die STATE_CHANGED
+  done
+ fi
+ check_stop
+ ;;
+stop)
+ # No network request and no pid-based kill; worker sees request within a poll.
+ [ -d "$BASE" ] && [ ! -L "$BASE" ] || die PACKAGE_DIRECTORY
+ [ "$(id -u)" = 0 ] && [ "$(stat -c %u "$BASE")" = 0 ] && [ "$(stat -c %a "$BASE")" = 700 ] || die PACKAGE_OWNERSHIP
+ [ ! -e "$BASE/stop-request" ] && [ ! -L "$BASE/stop-request" ] || die STOP_ALREADY_REQUESTED
+ (set -C; printf 'STOP\n' > "$BASE/stop-request") || die STOP_REQUEST_FAILED
+ printf 'STOP_REQUESTED_WAIT_FOR_CLEANUP\n'
+ ;;
+status)
+ [ -d "$BASE" ] && [ ! -L "$BASE" ] || die PACKAGE_DIRECTORY
+ if [ -d "$BASE/operation.lock" ]; then printf 'RUNNING_OR_INTERRUPTED\n'; else printf 'NOT_RUNNING\n'; fi
+ if regular "$BASE/worker.exit"; then printf 'WORKER_EXIT='; cat "$BASE/worker.exit"; fi
+ ;;
+prepare)
+ [ "${2:-}" = --ack-private-wifi-trial ] || die EXPLICIT_ACK_REQUIRED
+ identity; lock
+ snapshot "$BASE/START"
+ printf 'PREPARED_NO_WIRELESS_CHANGE_COPY_START_OFF_DEVICE\n'
+ ;;
+probe|observe|recover-once)
+ mode=$1
+ [ "${2:-}" = --ack-private-wifi-trial ] || die EXPLICIT_ACK_REQUIRED
+ if [ "$mode" = recover-once ]; then
+  [ "${3:-}" = --attended-exclusive-channel-change-test ] || die CHANNEL_TEST_ACK_REQUIRED
+ fi
+ identity; lock; baseline
+ check_stop
+ if [ "$mode" = recover-once ]; then
+  recovery_ready PROBE_BOOT_CHANGED
+ fi
+ snapshot "$BASE/PRE-$mode"
+ for endpoint in info presets volume getZone sources now_playing; do
+  cmp -s "$BASE/START/$endpoint.xml" "$BASE/PRE-$mode/$endpoint.xml" || die PREVIOUS_STATE_CHANGED
+ done
+ # Foreground by design. Operator may start this whole script with nohup;
+ # this shell retains the lock until the worker AND cleanup guardian finish.
+ mkdir "$BASE/operation.lock/$mode.$$" || die INVALID_LEASE
+ trap 'rmdir "$BASE/operation.lock/$mode.$$" && rmdir "$BASE/operation.lock"' 0
+ check_stop
+ code=0
+ "$BASE/wifi-agent" "--$mode" > "$BASE/$mode.events" 2>&1 || code=$?
+ printf '%s\n' "$code" > "$BASE/worker.exit"
+ if [ "$code" = 0 ] && [ "$mode" != recover-once ]; then
+  if [ "$mode" = probe ]; then
+   grep -q " WIFI_LINK_READBACK_CONNECTED$" "$BASE/probe.events" || die PROBE_INCOMPLETE
+  else
+   grep -q " TRIAL_ENDED_NO_RECOVERY_WRITE$" "$BASE/observe.events" || die OBSERVATION_INCOMPLETE
+  fi
+  grep -q " ASYNC_RESTORED_OFF$" "$BASE/$mode.events" || die CLEANUP_INCOMPLETE
+  check_stop
+  cat /proc/sys/kernel/random/boot_id > "$BASE/$mode.pass"
+ fi
+ printf 'WORKER_EXIT=%s; HARDWARE_ACCEPTANCE_NOT_IMPLIED\n' "$code"
+ exit "$code"
+ ;;
+verify-end)
+ identity; lock; baseline
+ snapshot "$BASE/END"
+ for endpoint in presets volume getZone; do
+  cmp -s "$BASE/START/$endpoint.xml" "$BASE/END/$endpoint.xml" || die FINAL_STATE_DIVERGED
+ done
+ printf 'PERSISTENT_STATE_READBACK_MATCH; LINK_AND_AUDIO_REQUIRE_MANUAL_ACCEPTANCE\n'
+ ;;
+*) die 'USE_prepare_probe_observe_recover-once_stop_status_verify-end';;
+esac

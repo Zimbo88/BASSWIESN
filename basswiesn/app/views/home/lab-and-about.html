@@ -1,0 +1,60 @@
+            <section class="view" id="view-lab">
+              <div class="page-head"><h2>Lab</h2><span class="lab-badge">manual only</span></div>
+              <details class="panel lab-only" id="lab-tools-panel" data-authored-copy="true" hidden>
+                <summary>Radio hub</summary>
+                <section id="lab-tools" hidden></section>
+              </details>
+              <section class="panel lab-only" id="lab-workbench"></section>
+              <section class="panel lab-only" id="firmware-lab"></section>
+              <section class="panel lab-only" id="radio-watch" data-authored-copy="true"></section>
+              <section class="panel lab-only" id="audio-lab" data-authored-copy="true"></section>
+              <section class="panel lab-only" id="provider-search" data-authored-copy="true"></section>
+              <section class="panel lab-only" id="ma-player" data-authored-copy="true"></section>
+              <section class="panel lab-only" id="smart-lab" data-authored-copy="true"></section>
+              <section class="panel lab-only" id="native-media-lab"></section>
+              <section class="panel lab-only" id="nas-compare-lab" data-authored-copy="true"></section>
+              <section class="panel lab-only" id="lab-learning"></section>
+              <details class="panel lab-only" id="media-lab" hidden></details>
+              <section class="panel lab-only" id="radio-patches"></section>
+              <section class="panel" id="release-lab-boundary">
+                <h3 data-i18n="release_lab_title"></h3>
+                <p data-i18n="release_lab_boundary"></p>
+              </section>
+              <div class="split">
+                <section class="panel lab-panel">
+                  <h3>Runtime research</h3>
+                  <div class="lab-list">
+                    <button class="lab-item" data-lab="envswitch"><strong>envswitch / boseurls</strong><span>Runtime URL sync after XML migration</span></button>
+                    <button class="lab-item" data-lab="telnet"><strong>CLI 17000</strong><span>Recovery and diagnostics commands</span></button>
+                    <button class="lab-item" data-lab="persistence"><strong>Persistence scan</strong><span>/mnt/nv/BoseApp-Persistence inspection plan</span></button>
+                    <button class="lab-item" data-lab="airplay"><strong>AirPlay notes</strong><span>Capability gated, not normal setup flow</span></button>
+                  </div>
+                </section>
+                <section class="panel lab-output">
+                  <h3 id="lab-title">Select lab item</h3>
+                  <pre id="lab-detail">Click an item to read the exact purpose, guard rails and whether basswiesn can execute it. Manual only means: not part of the guided setup, no automatic write, and dangerous actions remain preview/plan until backup and memory checks exist.</pre><div class="guided-box"><h4>BatteryMonitor Patch / Portable Battery <span class="status-pill status-warning">LAB</span></h4><p>Manuelle Reparatur fuer SoundTouch Portable, wenn eine kompatible Ersatzbatterie vom Bose BatteryMonitor wegen strenger Profilpruefung nicht akzeptiert wird. BASSWIESN fragt Batteriewerte nicht im Hintergrund ab; dieser Bereich nutzt nur explizite SSH-Pruefung und Patch-Befehle.</p><p><strong>Was der Patch macht:</strong> Er ersetzt exakt fuenf Bytes im vorhandenen <code>/opt/Bose/BatteryMonitor</code>. Die bekannte Originalsequenz gehoert zur SANYO-Profilpruefung. Die Patchsequenz deaktiviert diese enge Herstellerpruefung, damit kompatible Ersatzpacks akzeptiert werden koennen.</p><form id="battery-patch-form" class="settings-form"><label>Portable Radio<select id="battery-patch-device-select" name="device_id" required></select></label><label>Bestätigung<input name="confirmation" placeholder="BASSWIESN BATTERY PATCH" autocomplete="off"></label><label class="toggle-line"><input name="memory_checked" type="checkbox">Backup-/Speichercheck wurde gelesen</label><div class="button-row"><button class="command" data-battery-action="status" type="submit">Status lesen</button><button class="command" data-battery-action="dry-run" type="submit">Dry Run</button><button class="command danger" data-battery-action="apply" type="submit">Patch anwenden</button><button class="command danger" data-battery-action="rollback" type="submit">Rollback</button></div></form><pre id="battery-patch-output">Warnung: Nur auf eigenen SoundTouch-Portable-Geraeten nutzen. Falsche Firmware/Checksumme wird blockiert. Apply verlangt BASSWIESN BATTERY PATCH, Rollback verlangt BASSWIESN BATTERY ROLLBACK.</pre><button class="command" id="battery-patch-plan" type="button">Plan anzeigen</button></div>
+                </section>
+              </div>
+              <section class="panel danger-panel lab-only lab-factory-reset-card" id="lab-factory-reset-card">
+                <div class="panel-title-row"><div><span class="section-kicker">LAB · destructive</span><h3>Factory Reset Radio</h3></div><span class="status-pill status-warning">LAB ONLY</span></div>
+                <p class="muted-copy">This erases the radio configuration and returns the device to factory defaults. BASSWIESN first verifies the current identity, exact firmware profile, and a complete readable backup.</p>
+                <form id="lab-factory-reset-form" class="settings-form">
+                  <label>Radio<select id="factory-reset-device-select" name="device_id" required></select></label>
+                  <div id="factory-reset-identity" class="event-list"><div class="empty">Select a radio to review its identity.</div></div>
+                  <label class="toggle-line"><input name="acknowledged" type="checkbox">I understand that this resets the radio</label>
+                  <label>Type FACTORY RESET RADIO to confirm<input name="confirmation" autocomplete="off" placeholder="FACTORY RESET RADIO"></label>
+                  <div class="button-row"><button class="command" data-factory-reset-action="preview" type="submit">Review backup and reset plan</button><button class="command danger" data-factory-reset-action="execute" type="submit">Factory Reset</button></div>
+                </form>
+                <div id="factory-reset-status" class="event-list"><div class="empty">No factory reset started.</div></div>
+                <details><summary>Backup and technical evidence</summary><pre id="factory-reset-output">No preview loaded.</pre></details>
+              </section>
+              <div class="split">
+                <section class="panel danger-panel"><h3>Power / Standby</h3><form id="power-action-form" class="settings-form"><label>Radio<select id="recovery-device-select" name="device_id" required></select></label><label>Bestätigung für echte Aktion<input name="confirmation" placeholder="YES"></label><label class="toggle-line"><input name="dry_run" type="checkbox" checked>Nur Vorschau</label><div class="button-row"><button class="command" data-power-action="standby" type="submit">Standby</button><button class="command danger" data-power-action="low_power_standby" type="submit">Tiefschlaf</button></div></form><pre id="power-action-output" data-i18n-static>Standby ist als GET-Aktion bestätigt. Tiefschlaf kann das Radio vom Netz trennen und benötigt eine exakte Bestätigung.</pre></section>
+                <section class="panel danger-panel"><h3>SSH-Persistenz <span class="requires-ssh">LAB</span></h3><p class="muted-copy">Nur für ein bereits eindeutig erkanntes, bestätigtes Geräteprofil. Der normale Setup-Assistent benötigt diese Funktion nicht.</p><form id="recovery-action-form" class="settings-form"><label>Radio<select id="recovery-reset-device-select" name="device_id" required></select></label><label>Exakte Bestätigung<input name="confirmation" placeholder="YES" autocomplete="off"></label><label class="toggle-line"><input name="dry_run" type="checkbox" checked>Nur Vorschau</label><button class="command danger" data-recovery-action="persistent_ssh" type="submit">SSH-Persistenz prüfen / anwenden</button></form><pre id="recovery-output" data-i18n-static>Unbekannte Modelle oder Firmwarestände bleiben gesperrt. Es werden keine frei eingegebenen Shell-Befehle ausgeführt.</pre></section>
+              </div>
+            </section>
+            <section class="view" id="view-about">
+              <div class="page-head"><div><span class="section-kicker">Entwicklung · Version wird geladen</span><h2>Über BASSWIESN</h2></div></div>
+              <details class="panel audio-specs" data-authored-copy hidden></details>
+              <section class="panel about-release-copy"></section>
+            </section>

@@ -1,0 +1,67 @@
+# The guard reads local files itself, independent of the installed archive.
+oled_tmp=/run/basswiesn-oled
+oled_held=''
+oled_package() {
+ regular "$BASE/oled.private.tar" && [ "$(hash "$BASE/oled.private.tar")" = @OLED_SHA@ ]
+}
+oled_manifest() {
+ cat <<'OLED_DATA'
+@OLED_TABLE@
+OLED_DATA
+}
+oled_mounts() {
+ awk -v p="$1" '$2==p {n++; if($4~/^ro(,|$)/)ro++}
+ END{if(!NR)exit 1; if(!n)print "none"; else if(n==1 && ro==1)print "ro"; else print "other"}' /proc/mounts
+}
+oled_owned() {
+ regular "$oled_tmp/$1" && regular "/opt/Bose/$1" &&
+ source_id=$(stat -c %d:%i "$oled_tmp/$1") && [ -n "$source_id" ] &&
+ actual_id=$(stat -c %d:%i "/opt/Bose/$1") && [ "$source_id" = "$actual_id" ]
+}
+oled_check() {
+ if [ "$1" != stock ]; then
+  [ -d "$oled_tmp" ] && [ ! -L "$oled_tmp" ] && [ "$(stat -c %u:%a "$oled_tmp")" = 0:700 ] || return 1
+ fi
+ oled_manifest | (
+ count_oled=0
+ while read -r name orig alt; do
+  count_oled=$((count_oled+1))
+  path=/opt/Bose/$name
+  case "$1" in
+   stock) regular "$path" && [ "$(oled_mounts "$path")" = none ] && [ "$(hash "$path")" = "$orig" ] || exit 1;;
+   staged) regular "$oled_tmp/$name" && [ "$(oled_mounts "$oled_tmp/$name")" = none ] &&
+     [ "$(hash "$oled_tmp/$name")" = "$alt" ] || exit 1;;
+   active) oled_owned "$name" && [ "$(oled_mounts "$path")" = ro ] &&
+     [ "$(hash "$path")" = "$alt" ] || exit 1;;
+   *) exit 1;;
+  esac
+ done
+ [ "$count_oled" = 32 ]
+ )
+}
+# Cold only: never mount over a running application. Only use the reviewed
+# archive in tmpfs. Even an interrupted second mount belongs in rollback.
+oled_bind() {
+ [ -z "$(pidof BoseApp shepherdd || true)" ] || return 1
+ [ -d /run ] && [ ! -L /run ] && [ ! -L /opt ] && [ ! -L /opt/Bose ] || return 1
+ awk '$2=="/run" && $3=="tmpfs" && $4~/^rw,/ {ok=1} END{exit !ok}' /proc/mounts || return 1
+ df -Pk /run | awk 'NR==2 && $4>=4096 {ok=1} END{exit !ok}' || return 1
+ oled_package && oled_check stock || return 1
+ mkdir -m700 "$oled_tmp" || return 1
+ tar -xf "$BASE/oled.private.tar" -C "$oled_tmp" && oled_check staged || return 1
+ [ -z "$(pidof BoseApp shepherdd || true)" ] || return 1
+ for item in @OLED_NAMES@; do
+  [ "$(oled_mounts "/opt/Bose/$item")" = none ] || return 1
+  oled_held="$item $oled_held"
+  mount -o bind "$oled_tmp/$item" "/opt/Bose/$item" || return 1
+  mount -o remount,bind,ro "/opt/Bose/$item" || return 1
+ done
+ oled_check active
+}
+oled_release() {
+ for item in $oled_held; do
+  [ "$(oled_mounts "/opt/Bose/$item")" != none ] || continue
+  if oled_owned "$item"; then umount "/opt/Bose/$item" || :; fi
+ done
+ oled_check stock
+}

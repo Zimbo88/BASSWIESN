@@ -1,0 +1,421 @@
+--- a/audio.h
++++ b/audio.h
+@@ -117,6 +117,11 @@
+ #ifdef CONFIG_BASSWIESN
+ extern audio_output audio_basswiesn;
+ int basswiesn_bind_player(const void *player);
++uint64_t basswiesn_title_time(void);
++void basswiesn_capture_at(const void *, const uint8_t *, uint32_t, uint64_t);
++void basswiesn_commit_command(void *opaque, int bound);
++void basswiesn_capture_dmap(const void *player, const uint8_t *body, uint32_t length);
++void basswiesn_send_owned_title(const void *player, int fd, const uint8_t *packet, uint32_t length);
+ void basswiesn_set_playback_rate(const void *player, uint64_t rate, int has_anchor,
+                                  uint32_t anchor_rtp);
+ uint64_t basswiesn_capture_queue(const void *player);
+--- a/audio_basswiesn.c
++++ b/audio_basswiesn.c
+@@ -209,7 +209,137 @@
+     bw_state.queue[offset] = retained[offset];
+ }
+ 
++/* Private LAB display hint; never a player lifetime or audio queue event.
++ * The existing mutex protects one slot for the current player binding.
++ * The slot is permanently retired on that binding's first CONFIG. */
++#define BWMD_MAX_FIELD 1024U
++#define BWMD_TIMEOUT_NS UINT64_C(5000000000)
++struct bwmd_slot {
++  uint64_t generation;
++  uint64_t captured;
++  size_t size;
++  uint8_t bytes[22 + BW_MAX_INSTANCE_BYTES + 4 * (2 + BWMD_MAX_FIELD)];
++};
++static struct bwmd_slot bwmd;
++
++static void bwmd_retire_locked(void) {
++  memset(&bwmd, 0, sizeof(bwmd));
++}
++
++static uint32_t bwmd_u32(const uint8_t *p) {
++  return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
++}
++
++/* Reject invalid Unicode and control bytes rather than splitting a character
++ * at the length limit or silently transplanting part of a damaged batch. */
++static int bwmd_text(const uint8_t *s, size_t n) {
++  size_t i = 0;
++  while (i < n) {
++    uint8_t c = s[i++];
++    if (c < 0x20 || c == 0x7f)
++      return 0;
++    if (c < 0x80)
++      continue;
++    if (c < 0xc2 || c > 0xf4)
++      return 0;
++    size_t tail = c < 0xe0 ? 1U : c < 0xf0 ? 2U : 3U;
++    if (n - i < tail || (c == 0xe0 && s[i] < 0xa0) || (c == 0xed && s[i] >= 0xa0) ||
++        (c == 0xf0 && s[i] < 0x90) || (c == 0xf4 && s[i] >= 0x90) ||
++        (c == 0xc2 && s[i] < 0xa0))
++      return 0;
++    while (tail-- != 0)
++      if ((s[i++] & 0xc0) != 0x80)
++        return 0;
++  }
++  return 1;
++}
++
++uint64_t basswiesn_title_time(void) { return bw_monotonic_epoch(); }
++
++/* Only native RTSP handlers call this while holding the
++ * principal connection read lock. No FIFO bytes are accepted here. */
++void basswiesn_capture_dmap(const void *player, const uint8_t *body, uint32_t length) {
++  basswiesn_capture_at(player, body, length, bw_monotonic_epoch());
++}
++
++void basswiesn_capture_at(const void *player, const uint8_t *body, uint32_t length, uint64_t at) {
++  static const char *const names[4] = {"minm", "asar", "asal", "asgn"};
++  const uint8_t *values[4] = {NULL, NULL, NULL, NULL};
++  uint16_t sizes[4] = {0, 0, 0, 0};
++  uint32_t pos = 8, count = 0;
++  size_t out;
++  unsigned int i;
++
++  pthread_mutex_lock(&bw_state.mutex);
++  if (!player || player != bw_state.player || !bw_state.initialized || bw_state.shutdown ||
++      bw_state.failed || bwmd.generation == 0)
++    goto done;
++  /* Do not retain the previous track on a malformed or empty replacement. */
++  memset(bwmd.bytes, 0, sizeof(bwmd.bytes));
++  bwmd.size = 0;
++  bwmd.captured = 0;
++  if (!body || length < 8 || length > 65536U || memcmp(body, "mlit", 4) != 0 ||
++      bwmd_u32(body + 4) != length - 8)
++    goto done;
++  while (pos < length) {
++    if (length - pos < 8 || ++count > 256)
++      goto done;
++    uint32_t size = bwmd_u32(body + pos + 4);
++    if (size > length - pos - 8)
++      goto done;
++    for (i = 0; i < 4; ++i) {
++      if (memcmp(body + pos, names[i], 4) != 0)
++        continue;
++      if (values[i] || size > BWMD_MAX_FIELD || !bwmd_text(body + pos + 8, size))
++        goto done;
++      sizes[i] = (uint16_t)size;
++      values[i] = body + pos + 8;
++      break;
++    }
++    pos += 8 + size;
++  }
++  if (!(sizes[0] || sizes[1] || sizes[2] || sizes[3]))
++    goto done;
++  memcpy(bwmd.bytes, "BWMD", 4);
++  bwmd.bytes[4] = 1;
++  bw_put_u64(bwmd.bytes + 5, bw_state.process_epoch);
++  bw_put_u64(bwmd.bytes + 13, bwmd.generation);
++  bwmd.bytes[21] = (uint8_t)bw_state.instance_length;
++  memcpy(bwmd.bytes + 22, bw_state.instance_id, bw_state.instance_length);
++  out = 22 + bw_state.instance_length;
++  for (i = 0; i < 4; ++i) {
++    bw_put_u16(bwmd.bytes + out, sizes[i]);
++    out += 2;
++    if (sizes[i])
++      memcpy(bwmd.bytes + out, values[i], sizes[i]);
++    out += sizes[i];
++  }
++  bwmd.captured = at;
++  bwmd.size = out;
++done:
++  pthread_mutex_unlock(&bw_state.mutex);
++}
++
++/* Writer only. A delayed CONFIG of a previous player must neither send
++ * nor consume a new binding's slot, even if the pointer was reused. */
++static void bwmd_config_sent_locked(int fd, const uint8_t *config_packet) {
++  uint8_t expected[16];
++  if (!bwmd.generation || bwmd.generation != bw_state.session_generation)
++    return;
++  bw_put_u64(expected, bw_state.process_epoch);
++  bw_put_u64(expected + 8, bwmd.generation);
++  if (memcmp(config_packet + 36, expected, sizeof(expected)) != 0)
++    return;
++  uint64_t now = bw_monotonic_epoch();
++  if (bwmd.size && bwmd.captured > 1 && now >= bwmd.captured &&
++      now - bwmd.captured <= BWMD_TIMEOUT_NS && bw_state.player && bw_state.active &&
++      !bw_state.failed && !bw_state.shutdown)
++    basswiesn_send_owned_title(bw_state.player, fd, bwmd.bytes, (uint32_t)bwmd.size);
++  bwmd_retire_locked();
++}
++
+ static void bw_fail_locked(int error_number) {
++  bwmd_retire_locked();
+   bw_state.failed = 1;
+   bw_state.prepare_pending = 0;
+   bw_state.last_error = error_number == 0 ? EIO : error_number;
+@@ -405,6 +535,8 @@
+     }
+ 
+     pthread_mutex_lock(&bw_state.mutex);
++    if (send_result == 0 && event == BW_EVENT_CONFIG)
++      bwmd_config_sent_locked(descriptor, slot->packet);
+     slot->state = BW_SLOT_FREE;
+     slot->packet_length = 0;
+     if (send_result != 0)
+@@ -525,6 +657,8 @@
+   if (player != NULL && bw_state.initialized && !bw_state.shutdown && !bw_state.active &&
+       !bw_state.prepare_pending && bw_state.player == NULL) {
+     bw_state.player = player;
++    bwmd_retire_locked();
++    bwmd.generation = bw_state.session_generation + 1U;
+     bound = 1;
+   }
+   pthread_mutex_unlock(&bw_state.mutex);
+@@ -736,6 +870,7 @@
+   pthread_mutex_lock(&bw_state.mutex);
+   bw_state.prepare_pending = 0;
+   bw_state.player = NULL;
++  bwmd_retire_locked();
+   bw_state.paused = 0;
+   bw_state.resume_pending = 0;
+   if (bw_state.initialized && bw_state.active) {
+@@ -763,6 +898,7 @@
+   pthread_mutex_lock(&bw_state.mutex);
+   bw_state.prepare_pending = 0;
+   bw_state.player = NULL;
++  bwmd_retire_locked();
+   bw_state.paused = 0;
+   bw_state.resume_pending = 0;
+   if (bw_state.initialized && bw_state.active) {
+--- a/player.h
++++ b/player.h
+@@ -451,6 +451,14 @@
+ #ifdef CONFIG_AIRPLAY_2
+   uint64_record_t localTimeToAppleAbsoluteTimeOffset; // add this to get_absolute_time_in_ns to get Apple Absolute Time
+   plist_t sessionPlist;
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++  struct {
++    int pending, seen;
++    uint64_t at;
++    uint32_t length;
++    uint8_t data[8 + 2 * (8 + 1024)];
++  } bwcmd;
++#endif
+   char *airplay_gid; // UUID in the Bonjour advertisement -- if NULL, the group UUID is the same as
+                      // the pi UUID
+   airplay_t airplay_type; // are we using AirPlay 1 or AirPlay 2 protocol on this connection?
+--- a/player.c
++++ b/player.c
+@@ -5587,7 +5587,11 @@
+   // and make sure it's done before launching the player thread
+ #ifdef CONFIG_BASSWIESN
+   if (config.output == &audio_basswiesn) {
+-    if (basswiesn_bind_player(conn))
++    int bound = basswiesn_bind_player(conn);
++#if defined(CONFIG_AIRPLAY_2) && defined(CONFIG_METADATA_HUB)
++    basswiesn_commit_command(conn, bound);
++#endif
++    if (bound)
+       config.output->prepare();
+   } else
+ #endif
+--- a/rtsp.c
++++ b/rtsp.c
+@@ -2145,6 +2145,96 @@
+   }
+ }
+ 
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++/* The RTSP thread owns exactly one connection. Never import merged hub
++ * state: a previous sender or another room may have populated it. */
++static int bwcmd_ptp(rtsp_conn_info *c) {
++  return config.output == &audio_basswiesn && c && c->airplay_type == ap_2 &&
++         c->airplay_stream_category == ptp_stream &&
++         c->ap2_pairing_context.control_cipher_bundle.cipher_ctx &&
++         c->ap2_pairing_context.control_cipher_bundle.is_encrypted;
++}
++
++static void bwcmd_clear(rtsp_conn_info *c) {
++  memset(&c->bwcmd, 0, sizeof(c->bwcmd));
++}
++
++static int bwcmd_is(plist_t node, const char *literal) {
++  uint64_t len = 0;
++  if (!node || plist_get_node_type(node) != PLIST_STRING)
++    return 0;
++  const char *value = plist_get_string_ptr(node, &len);
++  return value && len == strlen(literal) && memcmp(value, literal, len) == 0;
++}
++
++/* Called just after player bind, before prepare can enqueue CONFIG.
++ * A failed bind consumes the pending slot too. No blocking on a switch. */
++void basswiesn_commit_command(void *opaque, int bound) {
++  rtsp_conn_info *c = opaque;
++  if (!c)
++    return;
++  if (bound && bwcmd_ptp(c) && (c->type == 96 || c->type == 103) &&
++      pthread_rwlock_tryrdlock(&principal_conn_lock) == 0) {
++    if (principal_conn == c && c->bwcmd.seen)
++      basswiesn_capture_at(c, c->bwcmd.data, c->bwcmd.length, c->bwcmd.at);
++    pthread_rwlock_unlock(&principal_conn_lock);
++  }
++  bwcmd_clear(c);
++}
++
++static void bwcmd_capture(rtsp_conn_info *c, plist_t command) {
++  if (!bwcmd_ptp(c) || !command || plist_get_node_type(command) != PLIST_DICT ||
++      !bwcmd_is(plist_dict_get_item(command, "type"), "updateMRNowPlayingInfo"))
++    return;
++  plist_t params = plist_dict_get_item(command, "params");
++  if (!params || plist_get_node_type(params) != PLIST_DICT ||
++      !bwcmd_is(plist_dict_get_item(params, "type"), "npi-text"))
++    return;
++  plist_t fields = plist_dict_get_item(params, "params");
++  plist_t title = NULL, artist = NULL;
++  if (fields && plist_get_node_type(fields) == PLIST_DICT) {
++    title = plist_dict_get_item(fields, "kMRMediaRemoteNowPlayingInfoTitle");
++    artist = plist_dict_get_item(fields, "kMRMediaRemoteNowPlayingInfoArtist");
++    /* A progress-only merge cannot extend the original title lifetime. */
++    if (!title && !artist && !plist_dict_get_item(fields, "kMRMediaRemoteNowPlayingInfoUniqueIdentifier") &&
++        !bwcmd_is(plist_dict_get_item(params, "mergePolicy"), "replace"))
++      return;
++  }
++  /* A replacement without a title invalidates any older suggestion.
++   * Only pack title and artist from this very request, never artwork. */
++  int pending = c->bwcmd.pending;
++  bwcmd_clear(c);
++  c->bwcmd.pending = pending;
++  c->bwcmd.seen = 1;
++  c->bwcmd.at = basswiesn_title_time();
++  uint8_t *body = c->bwcmd.data;
++  memcpy(body, "mlit", 4);
++  size_t end = 8;
++  plist_t items[2] = {title, artist};
++  for (int i = 0; i < 2; ++i) {
++    if (i == 1 && !items[i])
++      break;
++    if (!items[i] || plist_get_node_type(items[i]) != PLIST_STRING)
++      goto finish;
++    uint64_t len = 0;
++    const char *value = plist_get_string_ptr(items[i], &len);
++    if (!value || len > 1024 || (i == 0 && len == 0))
++      goto finish;
++    memcpy(body + end, i ? "asar" : "minm", 4);
++    uint32_t size = htonl((uint32_t)len);
++    memcpy(body + end + 4, &size, 4);
++    memcpy(body + end + 8, value, len);
++    end += 8 + len;
++  }
++  uint32_t payload = htonl((uint32_t)end - 8);
++  memcpy(body + 4, &payload, 4);
++  c->bwcmd.length = end;
++finish:
++  if (!pending)
++    basswiesn_commit_command(c, 1);
++}
++#endif
++
+ void handle_command(rtsp_conn_info *conn, rtsp_message *req, rtsp_message *resp) {
+   (void) req;
+   // first, check that this is an airplay 2 session
+@@ -2163,6 +2253,9 @@
+         plist_t command_dict = NULL;
+         plist_from_memory(req->content, req->contentlength, &command_dict);
+         if (command_dict != NULL) {
++#ifdef CONFIG_BASSWIESN
++          bwcmd_capture(conn, command_dict);
++#endif
+           metadata_hub_handle_command_plist(conn, command_dict);
+           plist_free(command_dict);
+         } else {
+@@ -2344,6 +2437,9 @@
+ void handle_teardown_2(rtsp_conn_info *conn, __attribute__((unused)) rtsp_message *req,
+                        rtsp_message *resp) {
+ 
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++  bwcmd_clear(conn);
++#endif
+   debug(4, "Connection %d from \"%s\": TEARDOWN (AP2 %s) %s Content-Length %d",
+         conn->connection_number, conn->ap2_client_name,
+         get_category_string(conn->airplay_stream_category), req->path, req->contentlength);
+@@ -2498,6 +2594,9 @@
+   cache_ap2_client_identity(conn, messagePlist, streams == NULL);
+ #endif
+   if (streams == NULL) {
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++    bwcmd_clear(conn);
++#endif
+     // no "streams" plist, so it must (?) be an initial setup
+     debug(2,
+           "Connection %d SETUP: No \"streams\" array has been found -- create an event thread "
+@@ -2674,6 +2773,9 @@
+                   conn->connection_number);
+           }
+           resp->respcode = 200;
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++          conn->bwcmd.pending = bwcmd_ptp(conn);
++#endif
+         } else if (conn->airplay_stream_category == ntp_stream) {
+           debug(1, "SETUP on Connection %d: ntp stream handling is not implemented!",
+                 conn->connection_number);
+@@ -3092,6 +3194,10 @@
+     }
+   }
+ 
++#if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++  if (streams || resp->respcode != 200)
++    bwcmd_clear(conn);
++#endif
+   if (resp->respcode == 200) {
+     plist_to_bin(setupResponsePlist, &resp->content, &resp->contentlength);
+     plist_free(setupResponsePlist);
+@@ -3354,6 +3460,30 @@
+ 
+ #endif
+ 
++#ifdef CONFIG_BASSWIESN
++/* Caller holds the short-lived backend mutex. Never wait here for RTSP:
++ * title loss is preferable to a lock inversion or a delayed PCM writer. */
++void basswiesn_send_owned_title(const void *player, int fd, const uint8_t *packet, uint32_t length) {
++  if (pthread_rwlock_tryrdlock(&principal_conn_lock) != 0)
++    return;
++  if (player && principal_conn == player)
++    (void)send(fd, packet, length, MSG_DONTWAIT | MSG_NOSIGNAL);
++  pthread_rwlock_unlock(&principal_conn_lock);
++}
++
++#ifdef CONFIG_METADATA
++static void basswiesn_owned_dmap(rtsp_conn_info *conn, rtsp_message *req) {
++  if (config.output != &audio_basswiesn)
++    return;
++  if (pthread_rwlock_tryrdlock(&principal_conn_lock) != 0)
++    return;
++  if (conn && principal_conn == conn)
++    basswiesn_capture_dmap(conn, (const uint8_t *)req->content, req->contentlength);
++  pthread_rwlock_unlock(&principal_conn_lock);
++}
++#endif
++#endif
++
+ static void handle_get_parameter(__attribute__((unused)) rtsp_conn_info *conn, rtsp_message *req,
+                                  rtsp_message *resp) {
+   // debug(1, "Connection %d: GET_PARAMETER", conn->connection_number);
+@@ -3410,6 +3540,9 @@
+     // not all items have RTP-time stuff in them, which is okay
+ 
+     if (!strncmp(ct, "application/x-dmap-tagged", 25)) {
++#ifdef CONFIG_BASSWIESN
++      basswiesn_owned_dmap(conn, req);
++#endif
+       debug(4, "received metadata tags in SET_PARAMETER request.");
+       if (p == NULL)
+         debug(1, "Missing RTP-Time info for metadata");
+@@ -4073,6 +4206,9 @@
+   if (conn != NULL) {
+     int oldState;
+     pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &oldState);
++#if defined(CONFIG_AIRPLAY_2) && defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
++    bwcmd_clear(conn);
++#endif
+     debug(3, "Connection %d: %s rtsp_conversation_thread_func_cleanup_function called.",
+           conn->connection_number, get_category_string(conn->airplay_stream_category));
+ 

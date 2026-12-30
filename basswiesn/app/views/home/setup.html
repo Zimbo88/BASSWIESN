@@ -1,0 +1,51 @@
+            <section class="view" id="view-setup">
+              <div class="page-head setup-page-head"><div><span class="section-kicker">Geführte Einrichtung</span><h2>Setup</h2></div><button class="command" id="setup-refresh">Radios aktualisieren</button></div>
+              <section class="panel setup-rebuild-assistant" id="setup-rebuild-assistant">
+                <p class="host-guidance" data-host-guidance data-authored-copy role="status" hidden></p>
+                <div class="panel-title-row"><div><h3>Vor dem Start</h3><p class="muted-copy">Verbinde das Radio zuerst mit demselben Heimnetz wie BASSWIESN. Die WLAN-Einstellungen bleiben unverändert.</p></div></div>
+                <div class="setup-rebuild-safety"><strong>Geräteschutz aktiv</strong><span>Vollständig geschützte Radios erscheinen nicht in der Auswahl. BASSWIESN prüft den Schutz vor jeder Verbindung erneut.</span></div>
+                <div class="setup-rebuild-discovery"><div><strong>Radios im Heimnetz finden</strong><span>Die Suche zeigt dir die verfügbaren Radios. Erst danach wählst du aus, welche du einrichten möchtest.</span></div><button class="command primary" id="setup-rebuild-discover" type="button">Jetzt verbundene Radios suchen</button></div>
+                <div id="setup-rebuild-discovery-status" class="setup-rebuild-discovery-status" aria-live="polite"><div class="empty">Die Suche wurde noch nicht gestartet.</div></div>
+                <div class="setup-rebuild-config"><label>Erreichbare BASSWIESN-Adresse<select id="setup-rebuild-host" required><option value="">LAN-Adressen werden ermittelt …</option></select><small id="setup-rebuild-host-help">Loopback-, Link-Local- und Container-Adressen werden nicht angeboten. Ports: Web {{ web_port }} · Cloud {{ cloud_port }} · Debug {{ debug_port }}</small></label><div class="setup-rebuild-policy"><strong>Sicherer Ablauf</strong><span id="setup-routing-policy" data-i18n-static>Setup backs up each radio, configures local services and verifies the state after reboot. Firmware patches are optional.</span><span id="setup-restore-policy" data-authored-copy="true" hidden></span><label class="toggle-line"><input id="setup-rebuild-playback" type="checkbox">Optionale Wiedergabeprüfung ausführen</label></div></div>
+                <div class="setup-rebuild-steps" aria-label="Setup-Schritte"><span data-setup-rebuild-step="identity">1 Identität</span><span data-setup-rebuild-step="backup">2 Backup</span><span data-setup-rebuild-step="route" data-authored-copy="true">3 Serverziel</span><span data-setup-rebuild-step="verify">4 Readback</span><span data-setup-rebuild-step="done">5 Abschluss</span></div>
+                <div id="setup-rebuild-devices" class="setup-rebuild-device-list" aria-live="polite"></div>
+                <fieldset class="panel" id="setup-presentation-choice">
+                  <legend data-i18n-static>Radio firmware and display</legend>
+                  <label><span data-i18n-static>Setup mode</span><select id="setup-rebuild-presentation">
+                    <option value="normal" data-i18n-static>Normal — preserve firmware</option>
+                    <option value="patched" disabled data-i18n-static>Choose BASSWIESN patches — all compatible patches preselected</option>
+                    <option value="original" disabled data-i18n-static>Restore original display and boot logo</option>
+                  </select></label>
+                  <div id="setup-patch-list" data-authored-copy="true" hidden></div>
+                  <details id="setup-patch-help"><summary data-authored-copy="true">Voraussetzungen und Unterschiede</summary>
+                    <p data-setup-help="normalHelp" data-i18n-static>Normal: local playback and presets, system language and standby clock where supported. No firmware files are modified; existing patches and display preferences are preserved.</p>
+                    <p data-setup-help="patchHelp" data-i18n-static>Choose the display, boot logo or both per radio. To change an existing combination, restore the original first. Requires an exact supported profile, pinned SSH, private firmware backup and verified reboot. Battery changes are not included.</p>
+                    <p id="setup-presentation-availability" data-setup-help="availabilityHelp" data-i18n-static>SoundTouch 10 has no display. Normal setup also requires an approved device profile. Radios without a compatible display use normal setup. Restore only compatible radios together.</p>
+                    <p data-setup-help="restoreHelp" data-i18n-static>Restore original: removes only verified display and boot-logo patches, with backup, reboot and readback. Battery patches, presets, language and server settings stay unchanged. New patches require a separate setup afterwards.</p>
+                  </details>
+                </fieldset>
+                <div class="button-row setup-rebuild-actions"><button class="command" id="setup-rebuild-refresh" type="button">Gespeicherte Liste neu laden</button><button class="command" id="setup-rebuild-preview" type="button">Änderungen prüfen</button><button class="command primary" id="setup-rebuild-start" type="button">Setup starten</button><button class="command" id="setup-rebuild-cancel" type="button" disabled>Abbrechen</button><button class="command danger" id="setup-rebuild-rollback" type="button" disabled data-i18n-static>Restore setup changes</button></div>
+                <div id="setup-rebuild-status" class="event-list"><div class="empty">Noch kein Setup-Rebuild gestartet.</div></div>
+                <section id="setup-server-check" role="status" data-authored-copy="true" hidden></section>
+                <details id="setup-rebuild-details"><summary>Vorschau und Fehlerdetails</summary><pre id="setup-rebuild-output">Wähle zuerst ein Radio und eine Serveradresse.</pre></details>
+              </section>
+              <details id="setup-network-reset" class="panel lab-only advanced-section" data-authored-copy hidden>
+                <summary></summary>
+                <div class="event-list">
+                  <p class="muted-copy" data-reset-help></p>
+                  <label><span data-reset-source-label></span><select data-reset-source autocomplete="off">
+                    <option value="backup" selected></option><option value="firmware"></option>
+                  </select></label>
+                  <p class="muted-copy" data-reset-firmware hidden></p>
+                  <button type="button" class="command" data-reset-preview disabled></button>
+                  <div class="event-list" role="status" aria-atomic="true">
+                    <ol data-reset-rooms></ol>
+                    <strong data-reset-status></strong>
+                  </div>
+                  <div class="event-list" data-reset-approval hidden>
+                    <label><span></span><input type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
+                    <button class="command danger" type="button" data-reset-apply disabled></button>
+                  </div>
+                </div>
+              </details>
+            </section>

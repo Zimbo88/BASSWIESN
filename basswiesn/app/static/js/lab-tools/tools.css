@@ -1,0 +1,60 @@
+/* Contained here: existing radio controls must never inherit LAB styles. */
+#lab-tools-panel > summary { cursor:pointer; padding-block:.7rem; font-size:1.15rem; font-weight:650 }
+#lab-tools-panel[hidden], #lab-tools[hidden] { display:none !important }
+#lab-tools { min-width:0; max-width:100%; overflow-wrap:anywhere; container-type:inline-size }
+#lab-tools :is(h3,h4,p,figure,dl) { margin:0 }
+#lab-tools :is(h3,h4) { letter-spacing:-.02em; line-height:1.24 }
+#lab-tools h4 { font-size:1.08rem }
+#lab-tools :is(.tools-tabs,.tools-result:not(:empty),p) { margin-bottom:.85rem }
+#lab-tools .tools-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));
+  gap:1rem; align-items:start }
+#lab-tools :is(.tools-card,.tools-bar) { background:var(--panel-2); padding:1rem;
+  border:1px solid var(--line); border-radius:14px; min-width:0 }
+#lab-tools :is(.tools-card,.tools-pane,form,fieldset) { display:grid; gap:.85rem; min-width:0 }
+#lab-tools [hidden] { display:none !important }
+#lab-tools :is(.tools-row,.tools-tabs) { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; min-width:0 }
+#lab-tools .tools-bar { margin-bottom:1rem; gap:1rem; justify-content:space-between }
+#lab-tools label { display:grid; gap:.35rem; min-width:0; font-weight:500; color:var(--text); max-width:100% }
+/* WebKit can count a native select's full option width in a grid label. */
+#lab-tools label:has(> select) { display:block }
+#lab-tools label > select { display:inline-block; margin-top:.35rem }
+#lab-tools label:has(input:is([type=checkbox],[type=radio])) { display:flex; align-items:center; min-height:40px }
+#lab-tools :is(input,select,button,textarea,details,fieldset,.tools-row>*) { max-width:100%; min-width:0; box-sizing:border-box }
+#lab-tools :is(button,input,select) { min-height:42px }
+#lab-tools :is(select,input:not([type=checkbox],[type=radio])) { color:var(--text); background:var(--bg); width:100%;
+  border:1px solid var(--line); border-radius:8px; padding:.55rem; font-size:1rem }
+#lab-tools input:is([type=checkbox],[type=radio]) { min-height:auto; width:1.2rem; height:1.2rem; margin:.1rem }
+#lab-tools .command { white-space:normal; height:auto; line-height:1.25; padding:.6rem .8rem; font-size:.94rem }
+#lab-tools .tools-tabs { padding-bottom:.9rem; border-bottom:1px solid var(--line) }
+#lab-tools .tools-tabs button[aria-pressed=true] { color:var(--bg); background:var(--text); font-weight:750;
+  text-decoration:underline; text-underline-offset:.2em }
+#lab-tools :is(small,.tools-muted) { color:var(--muted); line-height:1.5 }
+#lab-tools .tools-error { color:var(--text); font-weight:650; border-inline-start:.3rem solid #cf5942; padding-inline-start:.6rem }
+#lab-tools .tools-ok { font-weight:650 }
+#lab-tools .tools-chart { width:100%; height:auto; color:var(--text) }
+#lab-tools :is(svg,img,canvas) { max-width:100%; height:auto }
+#lab-tools .tools-oled { display:block; width:min(256px,100%); image-rendering:pixelated; margin:1rem auto }
+#lab-tools .tools-cover { width:5rem; border-radius:.6rem; padding:.5rem; background:var(--bg) }
+#lab-tools .tools-current { font-size:clamp(1.25rem,3cqi,1.9rem); letter-spacing:-.03em; font-weight:700 }
+#lab-tools dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:.5rem }
+#lab-tools dt { color:var(--muted) }
+#lab-tools dd { margin:0; font-variant-numeric:tabular-nums }
+#lab-tools input[type=range] { margin-inline:0; accent-color:var(--text) }
+#lab-tools pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:16rem }
+#lab-tools [data-clock] { font-variant-numeric:tabular-nums }
+#lab-tools :focus-visible { outline:3px solid var(--focus,var(--text)); outline-offset:3px }
+#lab-tools .tools-mobile-nav { display:none; margin-bottom:.85rem }
+#lab-tools .tools-display {
+  padding:1rem; margin-block:.8rem; background:#0b0d0e; color:#f5f8fa;
+  border:1px solid #414548; border-radius:.6rem; font-variant-numeric:tabular-nums
+}
+#lab-tools .tools-display :is(dt,small) { color:#bfc7cf }
+#lab-tools .tools-display dl { margin:.6rem 0 }
+#lab-tools [data-status-pages] summary { cursor:pointer; padding-block:.7rem }
+@container (max-width: 520px) {
+  #lab-tools .tools-card, #lab-tools .tools-bar { padding:.75rem }
+  #lab-tools .tools-tabs { display:none }
+  #lab-tools .tools-mobile-nav { display:grid }
+  #lab-tools .tools-row>.command { flex:1 1 auto }
+  #lab-tools .tools-row>label { width:100% }
+}

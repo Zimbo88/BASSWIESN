@@ -1,0 +1,39 @@
+            <section class="view is-active" id="view-dashboard">
+              <div id="dashboard-rooms" class="page-head" data-authored-copy hidden><div class="room-content"></div></div>
+              <p class="host-guidance" data-host-guidance data-authored-copy role="status" hidden></p>
+              <div class="page-head service-heading"><h2 data-authored-copy id="service-heading">BASSWIESN</h2><button class="command" id="refresh-all">Aktualisieren</button></div>
+              <div class="metric-grid">
+                <article class="metric"><span>Bedienoberfläche</span><strong id="web-summary">…</strong><small id="web-state">wird geprüft</small></article>
+                <article class="metric"><span>Lokale Cloud</span><strong id="cloud-summary">…</strong><small id="cloud-state">wird geprüft</small></article>
+                <article class="metric"><span>Diagnose</span><strong id="debug-summary">wird geprüft</strong><small id="debug-state">wird geprüft</small></article>
+                <article class="metric"><span>Aktivitäten</span><strong id="request-count">0</strong><small>zuletzt erfasst</small></article>
+              </div>
+              <div class="service-link-grid"><a class="service-link" data-service-link="cloud" href="{{ local_base_url.rstrip('/') }}/about" target="_blank"><strong>Cloud-Dienst · :{{ cloud_port }}</strong><span>Registry, Quellen und Radio-Anfragen ansehen</span></a><a class="service-link" data-service-link="debug" href="{{ debug_base_url.rstrip('/') }}/" target="_blank"><strong>Diagnose · :{{ debug_port }}</strong><span>Status, Requests und Diagnose-Endpunkte öffnen</span></a></div>
+              <section class="panel"><div class="panel-title-row"><div><h3>System Health</h3><p class="muted-copy">Release-Check für API, Datenbank, Storage, Emulator und Ports.</p></div><button class="command" id="reload-health" type="button">Health prüfen</button></div><div id="system-health" class="event-list"></div></section>
+              <div class="split"><section class="panel"><h3>Devices</h3><div id="dashboard-devices" class="list"></div></section><section class="panel"><h3>Recent Requests</h3><div id="dashboard-requests" class="event-list"></div></section></div>
+              <div class="split"><section class="panel"><h3>Playback Log</h3><div id="dashboard-play-history" class="event-list"></div></section><section class="panel"><h3>Playback Statistics</h3><div id="dashboard-play-stats" class="event-list"></div><details class="easy-hidden"><summary>Details</summary><div id="dashboard-play-stats-detail" class="stats-detail"></div></details></section></div>
+            </section>
+            <section class="view" id="view-radio-problems" data-authored-copy aria-labelledby="problem-title">
+              <div class="page-head">
+                <div><h2 id="problem-title">Probleme &amp; Hilfe</h2><p id="problem-intro"></p></div>
+                <div class="problem-actions">
+                  <select id="problem-room" aria-label="Alle Radios" disabled></select>
+                  <button type="button" class="command" id="problem-refresh" disabled>Aktualisieren</button>
+                </div>
+              </div>
+              <p id="problem-status" role="status" aria-atomic="true"></p>
+              <ol id="problem-feed" aria-labelledby="problem-title" role="list"></ol>
+            </section>
+            <section class="view" id="view-features">
+              <div class="page-head"><div><span class="section-kicker">Transparenz</span><h2>Funktionen &amp; Aktivierung</h2><p class="muted-copy">Ein lesender Überblick aus Laufzeitkonfiguration, lokaler Datenbank und dokumentiertem Hardwarestatus.</p></div><button class="command" id="reload-features" type="button">Status aktualisieren</button></div>
+              <div class="feature-status-toolbar" role="toolbar" aria-label="Funktionsfilter">
+                <button class="command is-selected" data-feature-filter="all" type="button">Alle</button>
+                <button class="command" data-feature-filter="active" type="button">Aktiv</button>
+                <button class="command" data-feature-filter="action_required" type="button">Aktion erforderlich</button>
+                <button class="command" data-feature-filter="disabled" type="button">Deaktiviert</button>
+                <button class="command" data-feature-filter="experimental" type="button">Experimentell</button>
+                <button class="command" data-feature-filter="hardware_open" type="button">Hardwaretest offen</button>
+              </div>
+              <div id="feature-status-summary" class="feature-status-summary"><div class="empty">Funktionsstatus wird geladen.</div></div>
+              <div id="feature-status-groups" class="feature-status-groups"></div>
+            </section>

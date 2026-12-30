@@ -1,0 +1,349 @@
+{
+  "machine": "basswiesn-setup-rebuild-v2",
+  "version": 2,
+  "persistence": {
+    "job_table": "setup_rebuild_jobs",
+    "device_state_table": "setup_rebuild_device_states",
+    "lease_table": "setup_rebuild_coordinator_lease",
+    "one_active_coordinator": true,
+    "resume_after_restart": false,
+    "interrupted_jobs_fail_closed": true,
+    "restart_action": "mark_failed_preserve_backup_require_explicit_readback_or_rollback"
+  },
+  "normal_path": {
+    "device_source": "local_database_candidates",
+    "identity_required": true,
+    "confirmed_profile_required": true,
+    "transport_path": [
+      "HTTP 8090",
+      "CLI 17000"
+    ],
+    "ssh_required": false,
+    "pair_account_default": true,
+    "playback_test_default": false,
+    "presentation_required": [],
+    "presentation_mode_default": "normal",
+    "firmware_files_changed": false,
+    "presentation_hardware_acceptance": "MANUAL_REQUIRED"
+  },
+  "global_rules": {
+    "protected_check_before_every_transport": true,
+    "protected_ip_example": "192.0.2.25",
+    "protected_device_id_example": "EXAMPLE-PROTECTED-ID",
+    "unknown_profiles_fail_closed": true,
+    "usb_required": false,
+    "factory_reset": false,
+    "firmware_flash": false,
+    "volume_max": 1,
+    "cli17000_is_shell": false,
+    "cli17000_hardware_evidence": "READ_ONLY",
+    "ssh_user_no_auth_confirmed": false,
+    "firmware_files_changed_only_in_presentation_modes": ["patched", "original"],
+    "battery_action": "keep"
+  },
+  "states": [
+    {
+      "state": "UNKNOWN",
+      "allowed_next": [
+        "DISCOVERED",
+        "FAILED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "DISCOVERED",
+      "allowed_next": [
+        "FAILED",
+        "IDENTIFIED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "IDENTIFIED",
+      "allowed_next": [
+        "BACKUP_PENDING",
+        "FAILED",
+        "PRESENTATION_PREFLIGHT"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PRESENTATION_PREFLIGHT",
+      "allowed_next": [
+        "BACKUP_PENDING",
+        "FAILED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PRESENTATION_PREPARED",
+      "allowed_next": [
+        "FAILED",
+        "ROUTING_BACKUP_COMPLETE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PRESENTATION_CONFIGURED",
+      "allowed_next": [
+        "FAILED",
+        "RADIO_REBOOT_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PRESENTATION_VERIFIED",
+      "allowed_next": [
+        "FAILED",
+        "MARGE_ACCOUNT_PENDING",
+        "PRESETS_READABLE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PRESENTATION_RUNTIME_VERIFIED",
+      "allowed_next": [
+        "FAILED",
+        "PRESENTATION_VERIFIED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "ORIGINAL_PREPARED",
+      "allowed_next": [
+        "FAILED",
+        "ORIGINAL_CONFIGURED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "ORIGINAL_CONFIGURED",
+      "allowed_next": [
+        "FAILED",
+        "RADIO_REBOOT_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "ORIGINAL_VERIFIED",
+      "allowed_next": [
+        "FAILED",
+        "VERIFIED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "BACKUP_PENDING",
+      "allowed_next": [
+        "BACKUP_COMPLETE",
+        "FAILED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "BACKUP_COMPLETE",
+      "allowed_next": [
+        "FAILED",
+        "ORIGINAL_PREPARED",
+        "PRESENTATION_PREPARED",
+        "ROUTING_BACKUP_COMPLETE",
+        "SSH_STATUS_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_STATUS_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "SSH_ACTIVATION_PENDING",
+        "SSH_ALREADY_ACTIVE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_ALREADY_ACTIVE",
+      "allowed_next": [
+        "FAILED",
+        "SSH_PERSISTENCE_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_ACTIVATION_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "SSH_TEMPORARY_ACTIVE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_TEMPORARY_ACTIVE",
+      "allowed_next": [
+        "FAILED",
+        "SSH_PERSISTENCE_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_PERSISTENCE_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "SSH_REBOOT_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_REBOOT_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "SSH_VERIFIED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "SSH_VERIFIED",
+      "allowed_next": [
+        "FAILED",
+        "PRESENTATION_PREPARED",
+        "ROUTING_BACKUP_COMPLETE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "ROUTING_BACKUP_COMPLETE",
+      "allowed_next": [
+        "BASSWIESN_ROUTE_PENDING",
+        "FAILED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "BASSWIESN_ROUTE_PENDING",
+      "allowed_next": [
+        "BASSWIESN_ROUTE_ACTIVE",
+        "FAILED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "BASSWIESN_ROUTE_ACTIVE",
+      "allowed_next": [
+        "FAILED",
+        "PRESENTATION_CONFIGURED",
+        "RADIO_REBOOT_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "RADIO_REBOOT_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "RADIO_REBOOTED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "RADIO_REBOOTED",
+      "allowed_next": [
+        "FAILED",
+        "RADIO_RECONNECT_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "RADIO_RECONNECT_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "RADIO_REACHABLE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "RADIO_REACHABLE",
+      "allowed_next": [
+        "FAILED",
+        "MARGE_ACCOUNT_PENDING",
+        "ORIGINAL_VERIFIED",
+        "PRESENTATION_RUNTIME_VERIFIED",
+        "PRESETS_READABLE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "MARGE_ACCOUNT_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "MARGE_ACCOUNT_ACTIVE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "MARGE_ACCOUNT_ACTIVE",
+      "allowed_next": [
+        "FAILED",
+        "PRESETS_READABLE"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PRESETS_READABLE",
+      "allowed_next": [
+        "FAILED",
+        "PLAYBACK_READY",
+        "VERIFIED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "PLAYBACK_READY",
+      "allowed_next": [
+        "FAILED",
+        "VERIFIED"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "VERIFIED",
+      "allowed_next": [
+        "ROLLBACK_PENDING"
+      ],
+      "terminal": true
+    },
+    {
+      "state": "FAILED",
+      "allowed_next": [
+        "RECOVERY_PENDING",
+        "ROLLBACK_PENDING"
+      ],
+      "terminal": true
+    },
+    {
+      "state": "RECOVERY_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "ROLLBACK_PENDING",
+        "SSH_STATUS_PENDING"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "ROLLBACK_PENDING",
+      "allowed_next": [
+        "FAILED",
+        "ROLLBACK_NOT_REQUIRED",
+        "ROLLED_BACK"
+      ],
+      "terminal": false
+    },
+    {
+      "state": "ROLLED_BACK",
+      "allowed_next": [],
+      "terminal": true
+    },
+    {
+      "state": "ROLLBACK_NOT_REQUIRED",
+      "allowed_next": [],
+      "terminal": true
+    }
+  ]
+}

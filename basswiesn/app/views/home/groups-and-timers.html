@@ -1,0 +1,70 @@
+            <section class="view" id="view-multiroom">
+              <div class="page-head"><div><span class="section-kicker">Gemeinsam hören</span><h2>Multiroom</h2><p>Ein Radio gibt den Takt vor, die ausgewählten Räume spielen mit.</p></div><button class="command" id="reload-multiroom">Aktualisieren</button></div>
+              <div id="multiroom-methods" class="method-card-grid lab-only"></div>
+              <div class="multiroom-workflow easy-hidden" aria-label="Multiroom Ablauf"><span>1 · Hauptradio wählen</span><b>→</b><span>2 · Räume hinzufügen</span><b>→</b><span>3 · Gruppe starten</span></div>
+              <div class="multiroom-grid clean-grid">
+                <section class="panel focus-panel">
+                  <h3>Radios gemeinsam abspielen</h3>
+                  <p class="muted-copy">Das Hauptradio liefert Musik und Synchronisation. Alle weiteren Radios folgen ihm.</p>
+                  <form id="multiroom-form" class="multiroom-form">
+                    <label>Hauptradio<select name="master_device_id" id="multiroom-master" required></select><small>Hier startest du später Sender, Presets und Lautstärke.</small></label>
+                    <div><span class="field-label">Weitere Räume</span><div class="member-list room-picker" id="multiroom-members"></div><small>Wähle mindestens ein zusätzliches Radio.</small></div>
+                    <label>Sender beim Start (optional)<select id="multiroom-station" name="station_id"><option value="">Vorhandene Quelle verwenden</option></select><small>SoundTouch kann beim Gruppieren die zuletzt verwendete Quelle fortsetzen sowie Mute und Lautstärke selbst ändern. Die Vorschau zeigt deshalb alle aktuellen Werte.</small></label>
+                    <label>Synchronisationsart<select name="latency_mode"><option value="SYNC_TO_ZONE">Zone – beste Synchronität zwischen mehreren Radios</option><option value="SYNC_TO_ROOM">Raum – geringere lokale Verzögerung</option></select></label>
+                    <label class="toggle-line"><input name="preserve_volumes" type="checkbox" checked> Bestehende Lautstärken beibehalten</label>
+                    <small>BASSWIESN sendet dabei kein SetVolume. Falls die Bose-Firmware selbst einen Wert ändert, zeigt der Readback die Abweichung an und korrigiert sie nicht heimlich.</small>
+                    <label class="toggle-line"><input id="multiroom-start-volumes-enabled" name="set_start_volumes" type="checkbox"> Lautstärken vor dem Start festlegen</label>
+                    <div id="multiroom-start-volumes" class="start-volume-grid" hidden></div>
+                    <label>Gruppenlautstärke<input name="volume" type="number" min="0" max="100" value="5"><small>Wird nach dem Start auf jedem Radio nochmals geprüft.</small></label>
+                    <div class="button-row"><button class="command primary" type="submit">Vorschau für Multiroom</button><button class="command primary" id="multiroom-confirm" type="button" hidden>Vorschau bestätigen und starten</button><button class="command" id="multiroom-clear" type="button">Ausgewählte Gruppe auflösen</button></div>
+                  </form>
+                  <div id="multiroom-preview" class="sync-preview" hidden></div>
+                  <details class="single-room-remove lab-only"><summary>Experimental: Mitglied aus laufender Gruppe entfernen</summary><p class="muted-copy">Firmwareabhängige LAB-Funktion. Entfernt nur dieses Radio aus der aktuellen Zone. Das Radio bleibt in BASSWIESN gespeichert.</p><div id="multiroom-remove-device" class="radio-button-picker"></div><button class="command" id="multiroom-remove" type="button">Mitglied entfernen</button></details>
+                </section>
+                <section class="panel">
+                  <div class="panel-title-row zone-status-toolbar"><h3>Aktueller Zustand</h3><form id="zone-status-form" class="toolbar-form"><select id="zone-status-device" name="device_id" required></select><button class="command" type="submit">Status lesen</button></form></div>
+                  <div id="zone-status-output" class="friendly-result">Noch kein Radio geprüft.</div>
+                  <div id="multiroom-output" class="friendly-result">Wähle ein Hauptradio und die gewünschten Räume.</div>
+                </section>
+                <section class="panel">
+                  <h3>Synchronisation</h3><p class="muted-copy"><b>Zone</b> ist für gemeinsames SoundTouch-Audio. <b>Raum</b> optimiert ein einzelnes Radio und erstellt keine Gruppe.</p>
+                  <form id="multiroom-latency-form" class="settings-form"><label>Modus<select name="mode"><option value="SYNC_TO_ZONE">Mit der Multiroom-Zone synchronisieren</option><option value="SYNC_TO_ROOM">Auf den einzelnen Raum ausrichten</option></select></label><button class="command" type="submit">Auf ausgewählte Radios anwenden</button></form>
+                  <div id="multiroom-latency-output" class="friendly-result">Empfehlung für Multiroom: Zone.</div>
+                </section>
+              </div>
+              <section class="panel lab-only" id="zone-observation" data-authored-copy="true"></section>
+              <details class="panel advanced-section"><summary>BASSWIESN-Multiroom-Szenen</summary><p class="muted-copy">Serverseitige Szenen, keine nativen Bose-Presets. Der BASSWIESN-Server muss laufen; Aktivierung prüft Teilnehmer, Schutzstatus, Lautstärke und Readback.</p><div class="split">
+                <section><h3>BASSWIESN-Multiroom-Preset speichern</h3><form id="multiroom-scenario-form" class="settings-form"><label>Name<input name="name" placeholder="Überall Radio" required></label><label>Beschreibung<input name="description" placeholder="Küche und Wohnzimmer"></label><label>Hauptradio<select id="scenario-master" name="master_device_id" required></select></label><div><span class="field-label">Weitere Räume</span><div class="member-list" id="scenario-members"></div></div><label>Sender<select id="scenario-station" name="station_id"></select></label><label class="toggle-line"><input name="preserve_volumes" type="checkbox" checked> Bestehende Lautstärken beibehalten</label><label>Lautstärke<input name="volume" type="number" min="0" max="100" value="5"></label><label>Nur gespeicherte Zuordnung – Radio<select id="scenario-trigger-device" name="trigger_device_id"></select></label><label>Nur gespeicherte Zuordnung – Taste<select name="trigger_button"><option value="">Keine</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><small>Keine Hardwaretaste-Automatik: Dieses BASSWIESN-Preset wird ausschließlich über die WebUI gestartet.</small></label><button class="command primary" type="submit">BASSWIESN-Preset speichern</button></form></section>
+                <section><h3>Gespeicherte Szenen</h3><div id="multiroom-scenarios" class="event-list"></div><div id="multiroom-scenario-output" class="friendly-result">Eine Szene merkt sich Radios, Sender und Lautstärke und kann direkt gestartet werden.</div></section>
+              </div></details>
+              <details class="panel advanced-section"><summary>Technische Unterschiede: Capabilities, Zone, Group und Room</summary><div id="multiroom-technical-explanation" class="help-prose"><p><b>/capabilities</b> erkennt nur Funktionen – es gruppiert nichts.</p><p><b>/setZone</b> ist der bestätigte lokale Hauptweg und wird von BASSWIESN verwendet.</p><p><b>Group</b> ist die modernere interne Bose-Zustandsmaschine, aber account- und versionsabhängiger.</p><p><b>SYNC_TO_ROOM</b> ist nur ein Latenzmodus; <b>SYNC_TO_ZONE</b> ist für gemeinsames Audio gedacht.</p></div></details>
+            </section>
+
+            <section class="view" id="view-schedules">
+              <div class="page-head"><h2 data-i18n="alarms">Wecker Timer</h2><button class="command" id="reload-schedules" data-i18n="refresh">Aktualisieren</button></div>
+              <div class="schedule-grid">
+                <section class="panel">
+                  <h3 data-i18n="new_alarm_timer">Neuer Wecker Timer</h3>
+                  <form id="schedule-form" class="settings-form">
+                    <label><span data-i18n="name">Name</span><input name="name" placeholder="Morning in the kitchen"></label>
+                    <label><span data-i18n="start_time">Start</span><input name="start_time" type="time" required></label>
+                    <label><span data-i18n="stop_time">Stop Timer / Ende</span><input name="end_time" type="time"></label>
+                    <label><span data-i18n="days">Tage</span><select name="days" id="schedule-days-select"><option value="daily" data-i18n="daily">Täglich</option><option value="weekdays" data-i18n="weekdays">Werktage</option><option value="weekend" data-i18n="weekend">Wochenende</option><option value="custom" data-i18n="custom_weekdays">Einzelne Wochentage</option><option value="once" data-i18n="once">Einmalig</option></select></label>
+                    <fieldset class="weekday-picker is-disabled" id="schedule-weekday-picker"><legend data-i18n="custom_weekdays">Einzelne Wochentage</legend><label><input type="checkbox" name="weekday" value="mon" disabled><span data-i18n="monday">Montag</span></label><label><input type="checkbox" name="weekday" value="tue" disabled><span data-i18n="tuesday">Dienstag</span></label><label><input type="checkbox" name="weekday" value="wed" disabled><span data-i18n="wednesday">Mittwoch</span></label><label><input type="checkbox" name="weekday" value="thu" disabled><span data-i18n="thursday">Donnerstag</span></label><label><input type="checkbox" name="weekday" value="fri" disabled><span data-i18n="friday">Freitag</span></label><label><input type="checkbox" name="weekday" value="sat" disabled><span data-i18n="saturday">Samstag</span></label><label><input type="checkbox" name="weekday" value="sun" disabled><span data-i18n="sunday">Sonntag</span></label></fieldset>
+                    <label><span data-i18n="radio">Radio</span><select id="schedule-device-select" name="device_id" required></select></label>
+                    <label><span data-i18n="station">Sender</span><select id="schedule-station-select" name="station_id"></select></label>
+                    <label><span data-i18n="or_preset_slot">Oder Preset Slot</span><select name="preset_button"><option value="" data-i18n="use_station">Sender verwenden</option><option value="1">Preset 1</option><option value="2">Preset 2</option><option value="3">Preset 3</option><option value="4">Preset 4</option><option value="5">Preset 5</option><option value="6">Preset 6</option></select></label>
+                    <label><span data-i18n="volume">Volume</span><input name="volume" type="number" min="0" max="100" value="25"></label>
+                    <label><span data-i18n="stop_action">Stop-Aktion</span><select name="stop_action"><option value="stop_standby" selected data-i18n="stop_and_standby">Stop + Standby</option><option value="standby">Standby</option><option value="stop" data-i18n="stop_only">Nur Stop</option></select></label>
+                    <label><span data-i18n="multiroom_master">Multiroom Master</span><select id="schedule-master-select" name="multiroom_master_id"><option value="" data-i18n="no_multiroom">Kein Multiroom</option></select></label>
+                    <div><span class="field-label" data-i18n="multiroom_members">Multiroom Mitglieder</span><div class="member-list" id="schedule-members"></div></div>
+                    <label class="toggle-line"><input name="dry_run" type="checkbox"><span data-i18n="preview_only">Nur Vorschau / nicht ausführen</span></label>
+                    <button class="command primary" type="submit" data-i18n="save_alarm_timer">Wecker Timer speichern</button>
+                  </form>
+                </section>
+                <section class="panel">
+                  <div class="panel-title-row"><h3 data-i18n="saved_alarm_timers">Gespeicherte Wecker Timer</h3><button class="command" id="clear-schedules" type="button" data-i18n="clear_test_plans">Testpläne aufräumen</button></div>
+                  <div id="schedule-list" class="event-list"></div>
+                </section>
+              </div>
+            </section>

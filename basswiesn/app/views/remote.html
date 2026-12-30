@@ -1,0 +1,65 @@
+
+        <!doctype html>
+        <html lang="en"><head><meta charset="utf-8"><title>BASSWIESN Remote</title>
+        <script src="/static/js/admin-client.js?{{ assets }}"></script>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <script src="/static/js/theme.js?{{ assets }}"></script>
+        <link rel="stylesheet" href="/static/remote.css?{{ assets }}">
+        <link rel="stylesheet" href="/static/theme.css?{{ assets }}"></head>
+        <body>
+          <main class="remote-shell" data-device-id="{{ device_id }}" data-version="{{ version }}">
+            <header class="remote-header"><div><span id="remote-version">BASSWIESN Remote</span><h1 id="remote-title">Radio</h1></div><a href="/" data-remote-text="home">Home</a></header>
+            <p id="remote-message" role="status" aria-live="polite"></p>
+            <section class="volume-panel"><button data-key="VOLUME_DOWN" disabled>−</button><input id="remote-volume" aria-label="Volume" type="range" min="0" max="100" value="0" disabled><button data-key="VOLUME_UP" disabled>+</button><strong id="remote-volume-label">—</strong></section>
+            <section class="safe-start-panel"><label><input id="remote-safe-start-enabled" type="checkbox"><span data-remote-text="safeStart">Safe start volume</span></label><label id="remote-safe-start-field" hidden><span data-remote-text="volumeBefore">Volume before playback</span><input id="remote-safe-start-volume" type="number" min="0" max="5" value="1"></label><small data-remote-text="safeHelp">Off keeps the radio's current volume. On verifies this value before playback.</small></section>
+            <section class="transport-grid">
+              <button data-key="PREV_TRACK" data-remote-text="previous">Previous</button><button data-key="PLAY_PAUSE" data-remote-text="playPause">Play / pause</button><button data-key="NEXT_TRACK" data-remote-text="next">Next</button>
+              <button data-key="STOP" data-remote-text="stop">Stop</button><button data-key="MUTE" data-remote-text="mute">Mute</button><button data-key="POWER" data-remote-text="power">Power</button>
+            </section>
+            <section class="preset-grid" id="remote-presets"></section>
+            <section class="now-panel"><strong id="remote-now" data-remote-text="loading">Loading…</strong><p id="remote-track"></p><small id="remote-play-status"></small><button id="remote-refresh" type="button" data-remote-text="refresh">Refresh</button></section>
+            <section class="station-panel"><select id="remote-station" aria-label="Station"></select><button id="remote-play-station" data-remote-text="playStation">Play station</button></section>
+            <button id="remote-multiroom-open" type="button" data-remote-text="multiroom">Play radios together</button>
+            <section id="remote-multiroom" hidden aria-labelledby="remote-multiroom-title">
+              <h2 id="remote-multiroom-title" data-remote-text="multiroom">Play radios together</h2><p id="remote-master"></p>
+              <p data-remote-text="multiroomHelp">Share this radio's current playback. BASSWIESN sends no volume commands; the radio firmware may adjust volumes when grouping.</p>
+              <fieldset id="remote-members"><legend data-remote-text="members">Choose additional radios</legend></fieldset>
+              <button id="remote-multiroom-start" type="button" disabled data-remote-text="startGroup">Start group</button>
+              <button id="remote-multiroom-cancel" type="button" data-remote-text="cancel">Cancel</button>
+            </section>
+            <section class="safe-start-panel" id="remote-display-panel" aria-labelledby="remote-display-heading" hidden>
+              <h2 id="remote-display-heading" data-remote-text="displayHeading">Radio display</h2>
+              <div id="remote-native-display" hidden data-authored-copy="true"></div>
+              <div id="remote-classic-display" hidden>
+              <small data-remote-text="displayHelp">Choose the fields and their order on the radio. Missing station data is skipped; it is never invented.</small>
+              <fieldset id="remote-display-fields" disabled><legend data-remote-text="displayFields">Fields and order</legend><div id="remote-display-rows"></div></fieldset>
+              <small data-remote-text="displayPreview">Example preview (not live data)</small><output id="remote-display-preview" aria-live="polite"></output>
+              <button id="remote-display-save" type="button" data-remote-text="displaySave" disabled>Save display</button>
+              <details><summary data-remote-text="details">Technical details / XML</summary><small id="remote-display-help">For BASSWIESN internet radio only. Selected fields share the title line; the radio controls its native station header, font and scrolling. Long fields are shortened. No source, preset or volume changes. Checks for artist and title are at least 10 seconds apart per stream.</small></details>
+              </div>
+              <p id="remote-display-observation" role="status" aria-live="polite"></p>
+            </section>
+            <section class="safe-start-panel">
+              <label><span data-remote-text="reconnect">Reconnect live radio after stream end</span><input id="remote-reconnect" type="checkbox" aria-describedby="remote-reconnect-help" disabled></label>
+              <small id="remote-reconnect-help" data-remote-text="reconnectHelp">Opt in, then start a station. Reconnect only after confirmed unexpected stream end, never from standby or in a group. No volume commands.</small>
+              <div role="status" aria-live="polite" aria-atomic="true">
+                <div id="remote-reconnect-state"></div>
+                <small id="remote-reconnect-attempt"></small>
+              </div>
+              <button type="button" id="remote-reconnect-refresh" data-remote-text="reconnectRefresh" disabled>Refresh saved reconnect status</button>
+            </section>
+            <a id="remote-reboots" href="/reboots" data-remote-text="reboots">Radio restarts</a>
+            <label class="theme-switch"><span data-theme-label>Appearance</span><select data-theme-select aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <details id="remote-details"><summary data-remote-text="details">Technical details / XML</summary><pre id="remote-output"></pre></details>
+            <ul id="remote-volume-readback" hidden aria-label="Group volume readback"></ul>
+          </main>
+          <script src="/static/js/translations.js?{{ assets }}"></script>
+          <script src="/static/js/language-extension.js?{{ assets }}"></script>
+          <script src="/static/js/locale-301.js?{{ assets }}"></script>
+          <script src="/static/js/locale-302.js?{{ assets }}"></script>
+          <script src="/static/js/help-content.js?{{ assets }}"></script>
+          <script src="/static/js/help.js?{{ assets }}"></script>
+          <link rel="stylesheet" href="/static/help.css?{{ assets }}">
+          <script src="/static/remote.js?{{ assets }}"></script>
+          <script src="/static/js/accessibility.js?{{ assets }}"></script>
+        </body></html>

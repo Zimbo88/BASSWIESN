@@ -1,0 +1,299 @@
+diff --git a/audio.h b/audio.h
+index fdfa502..e1487a0 100644
+--- a/audio.h
++++ b/audio.h
+@@ -118,4 +118,6 @@ uint32_t get_channel_settings(const char *stanza_name, const char *setting_name)
+ extern audio_output audio_basswiesn;
+ int basswiesn_bind_player(const void *player);
++void basswiesn_stage_volume(const void *player, int32_t anchor, int32_t current);
++int basswiesn_send_owned_volume(const void *player, int fd, const uint8_t *packet, uint32_t length);
+ uint64_t basswiesn_title_time(void);
+ void basswiesn_capture_at(const void *, const uint8_t *, uint32_t, uint64_t);
+diff --git a/audio_basswiesn.c b/audio_basswiesn.c
+index 6f1d5f0..48a6139 100644
+--- a/audio_basswiesn.c
++++ b/audio_basswiesn.c
+@@ -69,4 +69,5 @@ struct bw_slot {
+   enum bw_slot_state state;
+   enum bw_event event;
++  int silence;
+   size_t packet_length;
+   uint8_t packet[BW_MAX_PACKET_BYTES];
+@@ -223,4 +224,71 @@ struct bwmd_slot {
+ static struct bwmd_slot bwmd;
+ 
++/* Optional radio-gain build only: one latest sender observation, never a
++ * command or a BWAP sequence number. The same lock fences the audio queue,
++ * binding, and volume state. Each update carries the immutable first level
++ * so a coalesced burst cannot accidentally re-anchor the physical radio. */
++#define BWVL_MUTE (-144000000)
++static struct {
++  uint64_t generation, sequence, delivered;
++  int32_t anchor, current;
++  int writable;
++} bwvl;
++
++static void bwvl_clear_locked(void) {
++  memset(&bwvl, 0, sizeof(bwvl));
++}
++
++void basswiesn_stage_volume(const void *player, int32_t anchor, int32_t current) {
++  if (!player || (current != BWVL_MUTE && (current < -30000000 || current > 0)) ||
++      ((anchor < -30000000 || anchor > 0) && !(anchor == BWVL_MUTE && current == BWVL_MUTE)))
++    return;
++  pthread_mutex_lock(&bw_state.mutex);
++  if (bw_state.player != player || !bwvl.generation || !bw_state.initialized ||
++      bw_state.shutdown || bw_state.failed || bwvl.sequence == UINT64_MAX)
++    goto out;
++  if (bwvl.sequence && ((bwvl.anchor != BWVL_MUTE && bwvl.anchor != anchor) ||
++                        (bwvl.anchor == anchor && bwvl.current == current)))
++    goto out;
++  bwvl.anchor = anchor;
++  bwvl.current = current;
++  /* If several pre-bind observations were folded together, sequence one
++   * is reserved for the already superseded anchor, not a fictional move. */
++  if (!bwvl.sequence && anchor != current)
++    ++bwvl.sequence;
++  ++bwvl.sequence;
++  if (current == BWVL_MUTE) {
++    /* A quick unmute must not resurrect PCM still in this queue. Frames
++     * already sent are owned by the separately guarded provider. */
++    for (unsigned i = 0; i < BW_QUEUE_SLOTS; ++i)
++      if (bw_state.slots[i].state == BW_SLOT_QUEUED && bw_state.slots[i].event == BW_EVENT_AUDIO)
++        bw_state.slots[i].silence = 1;
++  }
++  pthread_cond_signal(&bw_state.available);
++out:
++  pthread_mutex_unlock(&bw_state.mutex);
++}
++
++/* Sole writer, immediately after CONFIG + optional BWMD, or when the
++ * slider changes. No room ID, session or client supplied by a FIFO. */
++static int bwvl_try_locked(int fd) {
++  if (!bwvl.writable || bwvl.delivered == bwvl.sequence || !bw_state.active ||
++      bw_state.failed || bw_state.shutdown || bwvl.generation != bw_state.session_generation)
++    return 0;
++  uint8_t frame[38 + BW_MAX_INSTANCE_BYTES];
++  memcpy(frame, "BWVL", 4);
++  frame[4] = 1;
++  bw_put_u64(frame + 5, bw_state.process_epoch);
++  bw_put_u64(frame + 13, bwvl.generation);
++  bw_put_u64(frame + 21, bwvl.sequence);
++  bw_put_u32(frame + 29, (uint32_t)bwvl.anchor);
++  bw_put_u32(frame + 33, (uint32_t)bwvl.current);
++  frame[37] = (uint8_t)bw_state.instance_length;
++  memcpy(frame + 38, bw_state.instance_id, bw_state.instance_length);
++  if (!basswiesn_send_owned_volume(bw_state.player, fd, frame, 38 + bw_state.instance_length))
++    return -1;
++  bwvl.delivered = bwvl.sequence;
++  return 0;
++}
++
+ static void bwmd_retire_locked(void) {
+   memset(&bwmd, 0, sizeof(bwmd));
+@@ -336,8 +404,10 @@ static void bwmd_config_sent_locked(int fd, const uint8_t *config_packet) {
+       !bw_state.failed && !bw_state.shutdown)
+     basswiesn_send_owned_title(bw_state.player, fd, bwmd.bytes, (uint32_t)bwmd.size);
++  bwvl.writable = 1;
+   bwmd_retire_locked();
+ }
+ 
+ static void bw_fail_locked(int error_number) {
++  bwvl_clear_locked();
+   bwmd_retire_locked();
+   bw_state.failed = 1;
+@@ -408,4 +478,5 @@ static int bw_enqueue_locked(enum bw_event event, uint8_t flags, uint32_t frame_
+ 
+   slot->event = event;
++  slot->silence = bwvl.current == BWVL_MUTE;
+   slot->packet_length = BW_HEADER_SIZE + bw_state.instance_length + payload_length;
+   slot->state = BW_SLOT_QUEUED;
+@@ -509,6 +580,23 @@ static void *bw_writer_main(void *unused) {
+ 
+     pthread_mutex_lock(&bw_state.mutex);
+-    while (bw_state.queue_count == 0 && !bw_state.shutdown)
+-      pthread_cond_wait(&bw_state.available, &bw_state.mutex);
++    while (bw_state.queue_count == 0 && !bw_state.shutdown) {
++      if (bwvl_try_locked(descriptor) == 0) {
++        pthread_cond_wait(&bw_state.available, &bw_state.mutex);
++      } else {
++        /* There may be no PCM during pause. Retry the latest observation
++         * only, allowing audio, shutdown or a newer slider to wake us. */
++        struct timespec until;
++        if (clock_gettime(CLOCK_REALTIME, &until) != 0) {
++          pthread_cond_wait(&bw_state.available, &bw_state.mutex);
++          continue;
++        }
++        until.tv_nsec += 50000000;
++        if (until.tv_nsec >= 1000000000) {
++          ++until.tv_sec;
++          until.tv_nsec -= 1000000000;
++        }
++        pthread_cond_timedwait(&bw_state.available, &bw_state.mutex, &until);
++      }
++    }
+     if (bw_state.queue_count == 0 && bw_state.shutdown) {
+       pthread_mutex_unlock(&bw_state.mutex);
+@@ -522,6 +610,11 @@ static void *bw_writer_main(void *unused) {
+     slot->state = BW_SLOT_WRITING;
+     event = slot->event;
++    if (bwvl_try_locked(descriptor) != 0)
++      slot->silence = 1;
++    size_t pcm_offset = BW_HEADER_SIZE + bw_state.instance_length;
+     pthread_mutex_unlock(&bw_state.mutex);
+ 
++    if (event == BW_EVENT_AUDIO && slot->silence)
++      memset(slot->packet + pcm_offset, 0, slot->packet_length - pcm_offset);
+     if (descriptor < 0)
+       descriptor = bw_connect_nonblocking(bw_state.socket_path);
+@@ -660,4 +753,6 @@ int basswiesn_bind_player(const void *player) {
+     bwmd_retire_locked();
+     bwmd.generation = bw_state.session_generation + 1U;
++    bwvl_clear_locked();
++    bwvl.generation = bwmd.generation;
+     bound = 1;
+   }
+@@ -869,4 +964,5 @@ static void bw_flush(void) {
+ static void bw_stop(void) {
+   pthread_mutex_lock(&bw_state.mutex);
++  bwvl_clear_locked();
+   bw_state.prepare_pending = 0;
+   bw_state.player = NULL;
+@@ -897,4 +993,5 @@ static void bw_deinit(void) {
+ 
+   pthread_mutex_lock(&bw_state.mutex);
++  bwvl_clear_locked();
+   bw_state.prepare_pending = 0;
+   bw_state.player = NULL;
+diff --git a/player.c b/player.c
+index d535142..ab2ba26 100644
+--- a/player.c
++++ b/player.c
+@@ -5250,10 +5250,18 @@ static int uses_basswiesn_relative_volume(const rtsp_conn_info *conn) {
+ }
+ 
+-static void apply_basswiesn_volume_locked(rtsp_conn_info *conn) {
+-  const bw_relative_volume *state = &conn->basswiesn_volume;
+-  // Both knobs are software-only on this path. The speaker's pre-existing physical
+-  // level is independent of the receiver and is never raised by a sender control.
+-  conn->fix_volume = bw_relative_volume_gain_q16(state);
+-  conn->software_mute_enabled = state->muted;
++/* Opt-in physical-gain variant: a volume request only describes intent.
++ * The owner checks radio identity, applies policy and verifies the level.
++ * Native mute is applied exactly in the backend, under its queue lock. */
++#if !defined(CONFIG_AIRPLAY_2) || !defined(CONFIG_BASSWIESN) || !defined(CONFIG_METADATA_HUB)
++#error "BWVL requires the dedicated timed AirPlay 2 backend with metadata support"
++#endif
++static void bwvl_observe_locked(rtsp_conn_info *conn) {
++  const bw_relative_volume *v = &conn->basswiesn_volume;
++  if (v->observed && conn->airplay_stream_category == ptp_stream &&
++      conn->ap2_pairing_context.control_cipher_bundle.cipher_ctx &&
++      conn->ap2_pairing_context.control_cipher_bundle.is_encrypted &&
++      (conn->type == 96 || conn->type == 103))
++    basswiesn_stage_volume(conn, v->anchored ? (int32_t)llround(v->anchor_db * 1e6) : -144000000,
++                           (int32_t)llround(v->requested_db * 1e6));
+ }
+ 
+@@ -5262,5 +5270,6 @@ static void start_basswiesn_relative_volume(rtsp_conn_info *conn) {
+   if (conn->basswiesn_volume.observed)
+     config.airplay_volume = conn->basswiesn_volume.requested_db;
+-  apply_basswiesn_volume_locked(conn);
++  conn->fix_volume = BW_GAIN_UNITY_Q16;
++  conn->software_mute_enabled = 0;
+   pthread_mutex_unlock(&conn->volume_control_mutex);
+ }
+@@ -5272,9 +5281,7 @@ static void record_basswiesn_volume_locked(rtsp_conn_info *conn, int is_active)
+   if (is_active) {
+     config.airplay_volume = state->requested_db;
+-    apply_basswiesn_volume_locked(conn);
+-    // pvol retains the sender's value, not the physical radio level or the
+-    // effective attenuation. Consumers must not apply it a second time.
+-    player_send_volume_metadata(0, state->requested_db, state->muted ? 0 : state->gain_db * 100.0,
+-                                0, state->muted ? 0 : -3000, 0);
++    bwvl_observe_locked(conn);
++    /* Compatibility notification only. Never a source of radio authority. */
++    player_send_volume_metadata(0, state->requested_db, 0, 0, 0, 0);
+   }
+ }
+@@ -5283,4 +5290,11 @@ int player_basswiesn_volume_parameter(const char *text, int is_active, rtsp_conn
+   if (!uses_basswiesn_relative_volume(conn))
+     return 0;
++  /* A paired sender may stage a slider on this connection before its
++   * streams SETUP. A remote-only connection must never drive the player. */
++  if (!conn->ap2_pairing_context.control_cipher_bundle.cipher_ctx ||
++      !conn->ap2_pairing_context.control_cipher_bundle.is_encrypted ||
++      (conn->airplay_stream_category != ptp_stream &&
++       conn->airplay_stream_category != unspecified_stream_category))
++    return 1;
+ 
+   pthread_mutex_lock(&conn->volume_control_mutex);
+@@ -5294,6 +5308,5 @@ void player_volume_without_notification(double airplay_volume, rtsp_conn_info *c
+   pthread_mutex_lock(&conn->volume_control_mutex);
+   if (uses_basswiesn_relative_volume(conn)) {
+-    if (bw_relative_volume_update(&conn->basswiesn_volume, airplay_volume))
+-      record_basswiesn_volume_locked(conn, 1);
++    /* Synthetic suggestions and other local controls are not RTSP input. */
+     pthread_mutex_unlock(&conn->volume_control_mutex);
+     return;
+@@ -5589,4 +5602,9 @@ int player_play(rtsp_conn_info *conn) {
+   if (config.output == &audio_basswiesn) {
+     int bound = basswiesn_bind_player(conn);
++    if (bound && uses_basswiesn_relative_volume(conn)) {
++      pthread_mutex_lock(&conn->volume_control_mutex);
++      bwvl_observe_locked(conn);
++      pthread_mutex_unlock(&conn->volume_control_mutex);
++    }
+ #if defined(CONFIG_AIRPLAY_2) && defined(CONFIG_METADATA_HUB)
+     basswiesn_commit_command(conn, bound);
+diff --git a/rtsp.c b/rtsp.c
+index c240577..dfd8872 100644
+--- a/rtsp.c
++++ b/rtsp.c
+@@ -2435,7 +2435,16 @@ void handle_options_2(rtsp_conn_info *conn, __attribute__((unused)) rtsp_message
+ }
+ 
++static void bwvl_reset_connection(rtsp_conn_info *conn) {
++  if (config.output != &audio_basswiesn)
++    return;
++  pthread_mutex_lock(&conn->volume_control_mutex);
++  memset(&conn->basswiesn_volume, 0, sizeof(conn->basswiesn_volume));
++  pthread_mutex_unlock(&conn->volume_control_mutex);
++}
++
+ void handle_teardown_2(rtsp_conn_info *conn, __attribute__((unused)) rtsp_message *req,
+                        rtsp_message *resp) {
+ 
++  bwvl_reset_connection(conn);
+ #if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
+   bwcmd_clear(conn);
+@@ -2595,4 +2604,6 @@ void handle_setup_2(rtsp_conn_info *conn, rtsp_message *req, rtsp_message *resp)
+ #endif
+   if (streams == NULL) {
++    if (conn->airplay_stream_category != unspecified_stream_category)
++      bwvl_reset_connection(conn);
+ #if defined(CONFIG_BASSWIESN) && defined(CONFIG_METADATA_HUB)
+     bwcmd_clear(conn);
+@@ -3199,4 +3210,6 @@ void handle_setup_2(rtsp_conn_info *conn, rtsp_message *req, rtsp_message *resp)
+     bwcmd_clear(conn);
+ #endif
++  if (conn->airplay_stream_category != ptp_stream || resp->respcode != 200)
++    bwvl_reset_connection(conn);
+   if (resp->respcode == 200) {
+     plist_to_bin(setupResponsePlist, &resp->content, &resp->contentlength);
+@@ -3462,4 +3475,16 @@ static void handle_set_parameter_metadata(__attribute__((unused)) rtsp_conn_info
+ 
+ #ifdef CONFIG_BASSWIESN
++/* The writer has already bound the BWAP epoch, session and player. Check
++ * the principal again at the actual nonblocking send, including retries. */
++int basswiesn_send_owned_volume(const void *player, int fd, const uint8_t *packet, uint32_t length) {
++  int sent = 0;
++  if (pthread_rwlock_tryrdlock(&principal_conn_lock) != 0)
++    return 0;
++  if (player && principal_conn == player)
++    sent = send(fd, packet, length, MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)length;
++  pthread_rwlock_unlock(&principal_conn_lock);
++  return sent;
++}
++
+ /* Caller holds the short-lived backend mutex. Never wait here for RTSP:
+  * title loss is preferable to a lock inversion or a delayed PCM writer. */
