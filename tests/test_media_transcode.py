@@ -140,6 +140,28 @@ def test_malformed_wrong_codec_and_scrambled_audio_are_rejected() -> None:
         assert str(error.value) == error.value.code == "TRANSCODE_FAILED"
 
 
+def test_adts_boundaries_do_not_depend_on_decoder_or_chunk_size() -> None:
+    # Each frame is 12 bytes. The second frame includes the optional CRC.
+    plain = bytes.fromhex("ff f1 4c 40 01 9f fc") + bytes(5)
+    crc = bytes.fromhex("ff f0 4c 40 01 9f fc") + bytes(5)
+    valid = plain + crc
+    for step in range(1, len(valid) + 1):
+        parser = media._AdtsFrames()
+        for start in range(0, len(valid), step):
+            parser.consume(valid[start:start + step])
+        parser.finish()
+
+    for length in range(1, len(crc)):
+        parser = media._AdtsFrames()
+        parser.consume(plain + crc[:length])
+        with pytest.raises(media.TranscodeError, match="TRANSCODE_FAILED"):
+            parser.finish()
+
+    for invalid in (bytes(7), bytes.fromhex("ff f1 4c 40 00 ff fc"), bytes.fromhex("ff f0 4c 40 01 3f fc")):
+        with pytest.raises(media.TranscodeError, match="TRANSCODE_FAILED"):
+            media._AdtsFrames().consume(plain + invalid)
+
+
 @_LOCAL
 def test_decoder_failure_after_partial_output_is_not_success() -> None:
     # The source fits the envelope, but the last ADTS frame is incomplete.

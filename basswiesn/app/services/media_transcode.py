@@ -98,6 +98,40 @@ def _check_header(kind: str, prefix: bytes) -> None:
         raise TranscodeError("TRANSCODE_FAILED")
 
 
+class _AdtsFrames:
+    """Track file boundaries without retaining audio or trusting decoder EOF."""
+
+    def __init__(self) -> None:
+        self._header = bytearray()
+        self._remaining = 0
+
+    def consume(self, data: bytes) -> None:
+        offset = 0
+        while offset < len(data):
+            if self._remaining:
+                used = min(self._remaining, len(data) - offset)
+                self._remaining -= used
+                offset += used
+                continue
+            used = min(7 - len(self._header), len(data) - offset)
+            self._header.extend(data[offset:offset + used])
+            offset += used
+            if len(self._header) == 7:
+                header = self._header
+                _check_header("aac", bytes(header))
+                # ADTS encodes a 13-bit size including the header and optional CRC.
+                size = ((header[3] & 3) << 11) | (header[4] << 3) | (header[5] >> 5)
+                if size <= (7 if header[1] & 1 else 9):
+                    raise TranscodeError("TRANSCODE_FAILED")
+                self._remaining = size - 7
+                self._header.clear()
+
+    def finish(self) -> None:
+        # Some decoders silently discard a truncated tail even with -xerror.
+        if self._remaining or self._header:
+            raise TranscodeError("TRANSCODE_FAILED")
+
+
 def _check_transport(data: bytes, offset: int) -> None:
     # Header fields may straddle any two source chunks. Reject sync errors,
     # transport-error indicators and scrambling before FFmpeg can resync.
@@ -141,6 +175,7 @@ async def _feed(
 ) -> None:
     count = 0
     prefix = b""
+    adts = _AdtsFrames() if kind == "aac" and not live else None
     try:
         async for block in _chunks(source):
             # A synchronous iterable of empty/tiny chunks must not starve
@@ -152,6 +187,8 @@ async def _feed(
                 part = block[start:start + _CHUNK]
                 if kind == "mpegts":
                     _check_transport(part, count)
+                if adts is not None:
+                    adts.consume(part)
                 count += len(part)
                 if len(prefix) < 12:
                     prefix += part[:12 - len(prefix)]
@@ -159,6 +196,8 @@ async def _feed(
                         _check_header(kind, prefix)
                 stdin.write(part)
                 await stdin.drain()
+        if adts is not None:
+            adts.finish()
         if count < 12 or (kind == "mpegts" and count % 188):
             raise TranscodeError("TRANSCODE_FAILED")
         if kind == "wav" and int.from_bytes(prefix[4:8], "little") + 8 != count:

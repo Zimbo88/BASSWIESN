@@ -21,3 +21,6 @@ html[data-theme="light"] .guide-dialog { color: #202933; background: #fff; }
 @media (max-width: 620px) { .guide-flow { grid-template-columns: 1fr; } .guide-flow li { display: flex; gap: 12px; } .guide-number { flex-shrink: 0; } .guide-dialog header, .guide-body { padding: 16px; } }
 /* On short screens a wrapped heading can cover the focused tutorial step. */
 @media (max-height: 450px) { .guide-dialog header { position: static; } }
+/* Narrow portrait screens can wrap the title to three lines, too. Keep
+   the close button sticky on the overview, not over a tutorial step. */
+@media (max-width: 620px) { .guide-dialog:has(.guide-step) header { position: static; } }

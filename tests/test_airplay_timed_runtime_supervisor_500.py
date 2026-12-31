@@ -6,6 +6,7 @@ import base64
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
+import errno
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -692,11 +693,80 @@ def test_replaced_resource_preserves_owner_lock_for_reconciliation(
     supervisor, _processes, _providers = make_supervisor(build_spec(tmp_path, 1), events)
     supervisor.start()
     fifo = supervisor.spec.receivers[0].metadata_fifo
+    lock = supervisor._lock_file
+    assert lock is not None
+    pin, = supervisor._fifo_pins.values()
+    initial = fifo.lstat()
     fifo.unlink()
     os.mkfifo(fifo, 0o600)
+    assert os.fstat(pin).st_nlink == 0
+    assert fifo.lstat().st_ino != initial.st_ino
+    assert not supervisor._runtime_healthy()
     assert supervisor.stop()["state"] == "RECOVERY_REQUIRED"
     assert supervisor.lock_path.exists()
     assert fifo.exists()
+    assert lock.closed and not supervisor._fifo_pins
+    with pytest.raises(OSError) as exc:
+        os.fstat(pin)
+    assert exc.value.errno == errno.EBADF
+    assert supervisor.stop()["state"] == "RECOVERY_REQUIRED"
+    assert supervisor.lock_path.exists() and fifo.exists()
+
+
+def test_metadata_pins_neither_open_fifo_ends_nor_survive_stop(tmp_path: Path) -> None:
+    supervisor, _, _ = make_supervisor(build_spec(tmp_path), [])
+    supervisor.start()
+    pins = list(supervisor._fifo_pins.values())
+    assert len(pins) == len(supervisor.spec.receivers)
+    try:
+        for receiver, fd in zip(supervisor.spec.receivers, pins, strict=True):
+            assert not os.get_inheritable(fd)
+            # Fake consumers never open a reader. A writer must still get
+            # ENXIO and a reader must immediately see EOF, not EAGAIN.
+            with pytest.raises(OSError) as exc:
+                os.open(receiver.metadata_fifo, os.O_WRONLY | os.O_NONBLOCK)
+            assert exc.value.errno == errno.ENXIO
+            reader = os.open(receiver.metadata_fifo, os.O_RDONLY | os.O_NONBLOCK)
+            try:
+                assert os.read(reader, 1) == b""
+            finally:
+                os.close(reader)
+    finally:
+        supervisor.stop()
+    assert supervisor.state is RuntimeState.STOPPED
+    assert not supervisor.lock_path.exists()
+    for fd in pins:
+        with pytest.raises(OSError) as exc:
+            os.fstat(fd)
+        assert exc.value.errno == errno.EBADF
+
+
+def test_failure_to_pin_second_fifo_does_not_authorize_unlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    supervisor, _, _ = make_supervisor(build_spec(tmp_path), [])
+    target = supervisor.spec.receivers[1].metadata_fifo
+    original = os.open
+    pins: list[int] = []
+
+    def fail_pin(path, flags, *args, **kwargs):
+        if path == target and flags & os.O_PATH:
+            raise OSError(errno.EMFILE, "no descriptors")
+        fd = original(path, flags, *args, **kwargs)
+        if flags & os.O_PATH:
+            pins.append(fd)
+        return fd
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "open", fail_pin)
+        with pytest.raises(TimedRuntimeError, match="activation failed"):
+            supervisor.start()
+    assert supervisor.state is RuntimeState.RECOVERY_REQUIRED
+    assert supervisor.lock_path.exists() and supervisor._lock_file is None
+    assert target.exists() and len(pins) == 1
+    with pytest.raises(OSError) as exc:
+        os.fstat(pins[0])
+    assert exc.value.errno == errno.EBADF
 
 
 def test_provider_stop_failure_requires_recovery(tmp_path: Path) -> None:

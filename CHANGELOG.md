@@ -12,6 +12,13 @@ for package verification, hardware observations and the remaining LAB limits.
   how to enable a media server, import a track and narrow down playback issues.
 - AirPlay 2 remains in LAB. The standard installation does not start a receiver.
 
+- On narrow screens the tutorial heading scrolls with the current step,
+  so a long heading cannot cover the instructions.
+- Conversion of a local ADTS AAC file reports an incomplete final frame
+  even if the decoder has already produced some sound.
+- The temporary AirPlay receiver leaves a replaced metadata pipe untouched
+  and reports that cleanup needs attention.
+
 - A preset write is blocked if the radio could move the station from another
   button. This includes older local station descriptions.
 - After a restart, a radio may list some sources late. BASSWIESN now waits

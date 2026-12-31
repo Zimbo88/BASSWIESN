@@ -13,7 +13,7 @@ activation nonce and invoke :meth:`TimedRuntimeSupervisor.start` explicitly.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping, Sequence
-from contextlib import AbstractContextManager, nullcontext
+from contextlib import AbstractContextManager, ExitStack, nullcontext
 from dataclasses import dataclass
 from enum import StrEnum
 from hashlib import sha256
@@ -1097,6 +1097,7 @@ class TimedRuntimeSupervisor:
         self.owned_providers: list[OwnedProvider] = []
         self.owned_event_consumers: list[OwnedEventConsumer] = []
         self.owned_paths: list[OwnedPath] = []
+        self._fifo_pins: dict[OwnedPath, int] = {}
         self.environment_evidence: dict[str, object] = {}
         self._lock_file: IO[str] | None = None
         self._started_monotonic: float | None = None
@@ -1304,6 +1305,10 @@ class TimedRuntimeSupervisor:
             or any(not self.providers.ready(item) for item in self.owned_providers)
         ):
             return False
+        if len(self._fifo_pins) != len(self.spec.receivers) or not all(
+            self._fifo_still_owned(item) for item in self._fifo_pins
+        ):
+            return False
         # A live NQPTP process does not prove that each clock's private
         # shared-memory object survived startup or a receiver restart.
         clocks = [item for item in self.owned_paths if item.kind == "NQPTP_SHARED_MEMORY"]
@@ -1325,6 +1330,10 @@ class TimedRuntimeSupervisor:
         return True
 
     def stop(self) -> dict[str, object]:
+        # Once the live pins are gone, only explicit reconciliation can
+        # resolve an incomplete teardown. An inode number alone is not proof.
+        if self.state is RuntimeState.RECOVERY_REQUIRED and self._lock_file is None:
+            return self.receipt()
         if self.state in {RuntimeState.STOPPED, RuntimeState.FAILED}:
             return self.receipt()
         if self.state not in {
@@ -1460,7 +1469,33 @@ class TimedRuntimeSupervisor:
                 os.mkfifo(receiver.metadata_fifo, 0o600)
             except FileExistsError as exc:
                 raise TimedRuntimeError("metadata FIFO already exists") from exc
-            self.owned_paths.append(_owned_path(receiver.metadata_fifo, "METADATA_FIFO"))
+            owned = _owned_path(receiver.metadata_fifo, "METADATA_FIFO")
+            self.owned_paths.append(owned)
+            # A reader can close before the supervisor checks the pathname.
+            # Keep the original inode alive even across unlink/mkfifo without
+            # affecting FIFO open, EOF or backpressure in either direction.
+            self._fifo_pins[owned] = os.open(
+                owned.path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC
+            )
+            if not self._fifo_still_owned(owned):
+                raise TimedRuntimeError("metadata FIFO ownership changed")
+
+    def _fifo_still_owned(self, owned: OwnedPath) -> bool:
+        fd = self._fifo_pins.get(owned)
+        if fd is None:
+            return False
+        try:
+            pinned = os.fstat(fd)
+            current = owned.path.lstat()
+        except OSError:
+            return False
+        return (
+            stat.S_ISFIFO(pinned.st_mode)
+            and pinned.st_nlink == 1
+            and pinned.st_uid == self.spec.expected_uid
+            and (pinned.st_dev, pinned.st_ino) == (owned.device, owned.inode)
+            == (current.st_dev, current.st_ino)
+        )
 
     def _verify_shared_memory_is_fresh(self) -> None:
         for receiver in self.spec.receivers:
@@ -1524,6 +1559,20 @@ class TimedRuntimeSupervisor:
         return child
 
     def _stop_children_and_resources(self, *, preserve_receipt: bool) -> bool:
+        # Keep ownership handles live through the last unlink. Recovery
+        # retains the lock *file*, not a leaked process-local descriptor.
+        with ExitStack() as handles:
+            if self._lock_file is not None:
+                handles.callback(self._lock_file.close)
+                self._lock_file = None
+            for fd in self._fifo_pins.values():
+                handles.callback(os.close, fd)
+            try:
+                return self._teardown(preserve_receipt=preserve_receipt)
+            finally:
+                self._fifo_pins.clear()
+
+    def _teardown(self, *, preserve_receipt: bool) -> bool:
         children_clean = True
         for child in reversed(self.children):
             if not self.processes.terminate(child):
@@ -1558,6 +1607,8 @@ class TimedRuntimeSupervisor:
         # Verify the complete cleanup set first. The owner lock must survive
         # any changed or unexpectedly missing persistent inode.
         for owned in self.owned_paths:
+            if owned.kind == "METADATA_FIFO" and not self._fifo_still_owned(owned):
+                return False
             try:
                 info = owned.path.lstat()
             except FileNotFoundError:
@@ -1578,6 +1629,8 @@ class TimedRuntimeSupervisor:
         for owned in reversed(
             [item for item in removable if item.path != self.lock_path]
         ):
+            if owned.kind == "METADATA_FIFO" and not self._fifo_still_owned(owned):
+                return False
             try:
                 owned.path.unlink()
             except OSError:
@@ -1587,9 +1640,6 @@ class TimedRuntimeSupervisor:
         except OSError:
             return False
         self.owned_paths = retained
-        if self._lock_file is not None:
-            self._lock_file.close()
-            self._lock_file = None
         return True
 
     def _write_receipt(self, *, best_effort: bool = False) -> None:

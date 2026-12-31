@@ -8,6 +8,13 @@ to connect a local music library. Automatic updates and AirPlay 2 stay in LAB.
 
 ## What changed since the 5.x releases
 
+- On narrow screens the tutorial heading scrolls with the current step,
+  so a long heading cannot cover the instructions.
+- Conversion of a local ADTS AAC file reports an incomplete final frame
+  even if the decoder has already produced some sound.
+- The temporary AirPlay receiver leaves a replaced metadata pipe untouched
+  and reports that cleanup needs attention. AirPlay 2 remains in LAB.
+
 - **Preset protection:** if a station already occupies another button, the
   write is blocked before the radio can move it. Choose a different station.
 - **Restarts:** missing sources alone trigger a short read-only recheck.
@@ -163,6 +170,12 @@ running application reports 6.0.0 and “Stable Release”.
 
 [Einstieg und Installation](../../readme/de.md) · Die Geschichte des Projekts
 und die DLNA-Einrichtungshilfe sind in allen 28 Sprachen verfügbar.
+
+Auf schmalen Bildschirmen scrollt die Überschrift in der Schrittanleitung
+mit, damit sie den Text nicht verdeckt. Bei lokalen AAC-Dateien im ADTS-Format
+erkennt die Umwandlung auch ein abgeschnittenes letztes Audiopaket. Wurde
+die Metadatenleitung des vorübergehenden AirPlay-Empfängers ausgetauscht,
+lässt BASSWIESN sie beim Beenden unangetastet und meldet den Prüfbedarf.
 
 Bei früheren Tests mit erhaltenem WLAN wurden SoundTouch 30 SCM, 20 SM2
 und Portable SCM neu eingerichtet. Das ist keine neue Hardwareabnahme für

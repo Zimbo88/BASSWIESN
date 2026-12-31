@@ -108,7 +108,18 @@ def test_warning_recovery(mobile, tmp_path):
 
 
 def test_help_navigation(mobile, tmp_path):
-    page = mobile
+    check_help_navigation(mobile, tmp_path)
+
+
+@pytest.mark.parametrize("mobile", [("chromium", "de", 320, 568, 22)], indirect=True)
+def test_help_navigation_with_wide_text(mobile, tmp_path):
+    # Reproduce the extra heading line seen with wider system fonts without
+    # depending on which typefaces are installed on the test machine.
+    mobile.add_style_tag(content=".guide-dialog {letter-spacing: .12em; word-spacing: .16em}")
+    check_help_navigation(mobile, tmp_path)
+
+
+def check_help_navigation(page, tmp_path):
     page.locator("#first-run-warning-read").check()
     page.locator("#first-run-warning-ack").click()
     page.locator("#mobile-pages").select_option("controls")

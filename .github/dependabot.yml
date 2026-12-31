@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # Pin workflows to the commit behind each version tag, not the annotated
+  # tag object. Dependabot needs a commit to determine the update base.
   - package-ecosystem: github-actions
     directory: /
     groups:
