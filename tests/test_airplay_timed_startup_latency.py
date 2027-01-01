@@ -10,6 +10,7 @@ import asyncio
 from collections import Counter
 from contextlib import ExitStack
 from dataclasses import replace
+import gc
 import json
 import os
 import select
@@ -417,6 +418,9 @@ def test_pair_buffer_requires_exact_pair_and_preserved_current_levels(dual_plan)
 def _wire_pair(resources, tmp_path, config, plan, base, states, *, owner_digest,
                display_reader=None, marker=0x31, slow_requests=None, short_pair=False):
     """Independent producer/consumer sockets; XML and the host listener stay simulated."""
+    # Collect cycles inherited from earlier tests before the real-time window.
+    # A full collection can stall both ends of the control socket mid-renewal.
+    gc.collect()
     # Exercise the actual pinned receiver variant, including owner polls
     # on builds that require the bidirectional volume channel.
     with_slider = plan.artifact.backend_patch_sha256 == timed_lab_app.RADIO_VOLUME_PATCH_SHA256
@@ -508,7 +512,8 @@ def _room_evidence(slot, room):
     owner = slot.active[0] if slot.active else None
     failure = (slot.source.primary_failure if slot.source else None) or {}
     return {
-        "owner_stage": slot.progress()["trial_stage"],
+        "owner_stage": slot.trial_stage or slot.progress()["trial_stage"],
+        "producer_seen": owner.producer_seen if owner else slot.producer_seen,
         "terminal_cause": owner.terminal_cause if owner else slot.terminal_cause,
         "output_phase": state.phase.value,
         "close_reason": state.close_reason,
@@ -586,8 +591,7 @@ def test_simultaneous_start_and_partial_departure_over_real_local_sockets(dual_p
                     while not all(room.runtime.output_readback.phase.value == "RELEASED"
                                   and app.slots[key].progress()["trial_stage"] == "STREAMING"
                                   for key, room in rooms.items()):
-                        errors = [(s.trial_stage, s.error, s.error_code, s.producer_seen)
-                                  for s in app.slots.values() if s.error]
+                        errors = [_room_evidence(slot, rooms[key]) for key, slot in app.slots.items() if slot.error]
                         assert not errors, errors
                         assert not worker.done(), worker.result().get("error_type")
                         await asyncio.sleep(.01)

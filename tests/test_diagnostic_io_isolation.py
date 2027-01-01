@@ -46,19 +46,28 @@ def test_slow_diagnostics_leave_live_requests_responsive(monkeypatch, path, modu
         assert response.json() == result
 
 
-def _while_live(path, entered, release):
-    async def scenario():
+def _while_live(path: str, entered: threading.Event, release: threading.Event) -> httpx.Response:
+    async def scenario() -> httpx.Response:
         transport = httpx.ASGITransport(app=create_web_app(background_tasks=False))
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
             pending = asyncio.create_task(client.get(path))
+            # A cold ASGI dispatch uses a worker on a shared CI runner. Its
+            # scheduling delay is not the latency of the concurrent health probe.
+            started = asyncio.create_task(asyncio.to_thread(entered.wait, 15))
             try:
-                assert await asyncio.to_thread(entered.wait, 2)
+                done, _ = await asyncio.wait((pending, started), return_when=asyncio.FIRST_COMPLETED)
+                if pending in done:
+                    response = pending.result()
+                    pytest.fail(f"{path} returned HTTP {response.status_code} before the read was blocked")
+                assert started.result(), f"{path} did not reach the diagnostic read within 15s"
                 live = await asyncio.wait_for(client.get("/api/health"), timeout=2)
                 assert live.status_code == 200 and live.json()["ok"] is True
                 assert not pending.done(), "the slow read should still be in progress"
             finally:
                 release.set()
-                response = await pending
+                entered.set()  # Unblock the waiter if the request failed before reaching SQL.
+                await started
+                response = await asyncio.wait_for(pending, timeout=10)
             assert response.status_code == 200
             return response
 

@@ -412,10 +412,24 @@ def test_from_library_choice_to_browser_only_album(engine, language, monkeypatch
         status = panel.locator("#nm-album-status")
         expect(status).to_contain_text("1/2 · First")
         audio = panel.locator("#nm-audio")
-        page.wait_for_function('document.getElementById("nm-audio").currentTime > 0', timeout=4000)
-        audio.evaluate("a => { window.testAudio = a; a.currentTime = a.duration - 0.1; }")
+        # The track label changes before WebKit has loaded the new blob.
+        # Switch rooms during actual playback, not during the source handoff.
+        playing = """previous => {
+            const a = document.getElementById("nm-audio");
+            return a && a.currentSrc !== previous && a.currentSrc === a.src &&
+                a.readyState >= a.HAVE_CURRENT_DATA && !a.seeking && !a.paused && a.currentTime > 0;
+        }"""
+        page.wait_for_function(playing, arg="", timeout=4000)
+        first = audio.evaluate("""a => {
+            window.testAudio = a;
+            const source = a.currentSrc;
+            a.currentTime = a.duration - 0.1;
+            return source;
+        }""")
         expect(status).to_contain_text("2/2 · Second")
+        page.wait_for_function(playing, arg=first, timeout=4000)
         select.select_option("B")
+        expect(select).to_have_value("B")
         expect(audio).to_have_count(0)
         assert page.evaluate('window.testAudio.paused && !window.testAudio.hasAttribute("src")')
         assert len(requests) == 3 and all(SECOND not in body and ".wav" not in body for body in requests)
