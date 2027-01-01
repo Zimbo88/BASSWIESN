@@ -2,15 +2,36 @@
 
 [🌐 Všech 28 jazyků](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Ovládejte rádia Bose SoundTouch z telefonu nebo počítače. BASSWIESN běží v domácí síti. Server musí zůstat zapnutý, prohlížeč můžete zavřít. Projekt je nezávislý na společnosti Bose.
+Uložte si oblíbenou stanici pod tlačítko **1** na rádiu v kuchyni. Zítra u snídaně stačí stisknout jedničku. Telefon můžete nechat v ložnici.
 
-## Nová instalace
+S BASSWIESN můžete ovládat rádia Bose SoundTouch z telefonu, tabletu nebo počítače. Stačí otevřít prohlížeč, do telefonu nemusíte instalovat žádnou aplikaci. Jde o nezávislý projekt bez vazby na společnost Bose.
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Ukázkový přehled tří místností"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Ovladač v telefonu se šesti uloženými stanicemi"></a>
+</p>
 
-Připojte server i rádia ke stejné soukromé síti. Nezpřístupňujte porty z internetu. Ke stažení balíčku a sestavení obrazu potřebujete internet. Vložte celý blok do prostředí Bash. Soubor se před rozbalením ověří. Experimentální služba aktualizací zůstane vypnutá.
+## Co všechno můžete dělat?
 
-**[Už máte BASSWIESN?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Nespouštějte druhou instanci. Zastavte službu, zálohujte `.env` + `data/` a postupujte podle návodu k aktualizaci.
+- **Easy:** Vyberte místnost, nastavte hlasitost a pusťte si stanici. Sami určíte, kterou stanici spustí každé ze šesti tlačítek na rádiu.
+- **Multiroom:** Spojte rádia v kuchyni a obýváku do skupiny, ať slyšíte stejný pořad v obou místnostech. Potom zkontrolujte hlasitost na každém rádiu.
+- **Displej:** U podporovaných modelů si můžete vybrat, co se zobrazí. Například čas nebo název skladby a interpreta, pokud stanice tyto údaje vysílá.
+- **Vlastní hudba:** V části **Standard → Média/NAS** zapněte knihovnu [DLNA](../DLNA_GUIDE.md), připojte domácí mediální server a přidejte skladbu mezi stanice. Dokud je knihovna zapnutá, můžete si ji odtud pustit i v režimu Easy. Soubor zůstává na síťovém disku.
+
+## Co potřebujete doma?
+
+Raspberry Pi nebo počítač s Linuxem ve stejné domácí síti jako rádia. Při poslechu ho nechte zapnutý. Prohlížeč můžete zavřít. Pro instalaci a poslech internetových stanic potřebujete připojení k internetu. Nezpřístupňujte porty z internetu.
+
+Nastavit můžete vybrané verze SoundTouch 20, 30 a Portable. Pokud BASSWIESN přesnou verzi nerozpozná, můžete si údaje o rádiu jen prohlédnout, nikoli měnit nastavení.
+
+**[Už máte BASSWIESN?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Nespouštějte druhou kopii. Zastavte BASSWIESN, zálohujte `.env` + `data/` a postupujte podle návodu k aktualizaci.
+
+<details>
+<summary>První instalace na Raspberry Pi nebo počítači</summary>
+
+Připravte si alespoň 2 GiB volného místa na disku. Požadavky: Linux (ARM64 / x86-64) · Docker Engine + Docker Compose v2 · Bash, curl, tar, sha256sum.
+
+Vložte celý blok do terminálu Bash na tomto zařízení. Příkazy ověří stažený soubor před rozbalením. Experimentální služba aktualizací zůstane vypnutá.
 
 ```bash
 (
@@ -28,21 +49,19 @@ cd basswiesn-release
 )
 ```
 
-## Nastavení prvního rádia
+Změny konfigurace podporují modely SoundTouch 20/30 (SCM, SM2) a Portable (SCM) s firmwarem `27.0.6.46330.5043500`.
 
-1. Po spuštění otevřete například `http://192.168.1.50:1328`. Ukázkovou IP adresu nahraďte adresou serveru, nikoli rádia.
-2. V průvodci nastavením spusťte vyhledávání. Zkontrolujte místnost a přesný profil. Kritické změny vyžadují shodu: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Neznámé kombinace jsou jen pro čtení.
-3. Úpravy displeje a úvodního loga jsou volitelné, ale u kompatibilních modelů předem zaškrtnuté. Zrušte obě volby, pokud chcete zachovat stávající firmware. Dřívější změny se tím nevrátí zpět.
-4. Zkontrolujte náhled, potvrďte akci a vyčkejte na výsledek pro každé rádio. Odeslání příkazu samo o sobě nepotvrzuje změnu.
+</details>
 
-## Přehrávání hudby
+## Pusťte si první stanici
 
-**Easy:** v dálkovém ovládání vyberte místnost, zkontrolujte hlasitost a spusťte stanici. Přiřaďte stanice šesti tlačítkům předvoleb nebo propojte místnosti pomocí Multiroom. Poté znovu zkontrolujte hlasitost.
+1. V prohlížeči otevřete `http://192.168.1.50:1328`. Ukázkovou IP adresu nahraďte adresou Raspberry Pi nebo počítače, nikoli rádia. Port 1328 ponechte.
+2. V průvodci nastavením spusťte vyhledávání. Zkontrolujte místnost a model.
+3. U podporovaných rádií jsou úpravy displeje a úvodního loga předem zaškrtnuté. Chcete-li ponechat současný firmware u všech vybraných rádií, zvolte **Bez úprav**. Dřívější úpravy zůstanou zachovány.
+4. Projděte si souhrn, potvrďte změny a počkejte na výsledek pro každé rádio. V režimu **Easy** otevřete dálkové ovládání, zkontrolujte hlasitost a vyberte stanici.
 
-**Standard → Média/NAS:** zapněte knihovnu [DLNA](../DLNA_GUIDE.md), připojte mediální server a přidejte skladbu mezi stanice. Dokud je knihovna zapnutá, můžete ji odtud přehrát i v režimu Easy. Soubor zůstává na NAS.
+**Neslyšíte nic?** Zkontrolujte místnost, hlasitost a zdroj zvuku. Ověřte, zda není zvuk vypnutý, a vyzkoušejte jinou stanici. Chybí vám rádio v seznamu? Ověřte, že je ve stejné síti jako Raspberry Pi nebo počítač, a vyhledejte ho znovu. Tlačítko **?** otevře nápovědu k aktuální stránce.
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) funguje v časově omezených testovacích relacích, ne jako trvalý přijímač. Instalace aktualizací z prohlížeče je také experimentální.
+**LAB:** [AirPlay 2](../airplay-timed-runtime.md) si můžete vyzkoušet jen po omezenou dobu. Nevytvoří trvalý přijímač. Instalace aktualizací z prohlížeče je také experimentální.
 
-Chybí rádio? Zkontrolujte síť a zopakujte vyhledávání. Pokud není slyšet zvuk, zkontrolujte hlasitost a zdroj. Tlačítko **?** otevře nápovědu k aktuální stránce.
-
-[Změny](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+[Změny](../../CHANGELOG.md) · [Návod k nastavení](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)

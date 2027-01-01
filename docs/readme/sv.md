@@ -2,15 +2,36 @@
 
 [🌐 Alla 28 språk](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Styr dina Bose SoundTouch-radioapparater från mobilen eller datorn. BASSWIESN körs i hemnätverket. Låt servern vara på; du kan stänga webbläsaren. Projektet är fristående från Bose.
+Spara din favoritkanal på knapp **1** på köksradion. I morgon bitti räcker det att trycka på **1**. Mobilen kan ligga kvar i sovrummet.
 
-## Ny installation
+Med BASSWIESN kan du styra dina Bose SoundTouch-radioapparater i webbläsaren på mobilen, surfplattan eller datorn. Du behöver inte installera någon app på mobilen. BASSWIESN är ett fristående projekt utan koppling till Bose.
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Exempel med tre rum"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Fjärrkontroll i mobilen med sex sparade stationer"></a>
+</p>
 
-Anslut server och radioapparater till samma privata nätverk. Öppna inga portar mot internet. Du behöver internet för att hämta paketet och bygga Docker-avbildningen. Klistra in hela blocket i Bash. Filen kontrolleras innan den packas upp. Den experimentella uppdateringstjänsten är avstängd.
+## Det här kan du göra
 
-**[Redan installerat?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Starta inte en andra instans. Stoppa tjänsten, säkerhetskopiera `.env` + `data/` och följ uppdateringsguiden.
+- **Easy:** Välj rum, ställ in volymen och lyssna på en radiokanal. Du bestämmer vilken kanal som ska ligga på var och en av radions sex knappar.
+- **Multiroom:** Gruppera köket och vardagsrummet för att höra samma program i båda rummen. Kontrollera sedan volymen på varje radio.
+- **Skärm:** På modeller som stöder det kan du välja vad som ska visas, till exempel klockan eller låttitel och artist om kanalen skickar den informationen.
+- **Din egen musik:** Aktivera [DLNA](../DLNA_GUIDE.md)-biblioteket under **Standard → Media/NAS**, anslut din medieserver och lägg till en låt bland stationerna. Därifrån kan du spela låten även i Easy så länge biblioteket är aktiverat. Filen ligger kvar på nätverksdisken.
+
+## Vad behöver du hemma?
+
+En Raspberry Pi eller Linux-dator på samma hemnätverk som radioapparaterna. Låt datorn vara på när du lyssnar. Du kan stänga webbläsaren. Du behöver internet för installationen och för att lyssna på webbradio. Öppna inga portar mot internet.
+
+Du kan ställa in vissa versioner av SoundTouch 20, 30 och Portable. Om BASSWIESN inte känner igen den exakta versionen kan du se informationen om radion men inte ändra inställningarna.
+
+**[Redan installerat?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Starta inte en andra kopia. Stoppa BASSWIESN, säkerhetskopiera `.env` + `data/` och följ uppdateringsguiden.
+
+<details>
+<summary>Installera för första gången på en Raspberry Pi eller dator</summary>
+
+Du behöver minst 2 GiB ledigt diskutrymme. Systemkrav: Linux (ARM64 / x86-64) · Docker Engine + Docker Compose v2 · Bash, curl, tar, sha256sum.
+
+Klistra in hela blocket i en Bash-terminal på datorn. Kommandona kontrollerar filen innan den packas upp. Den experimentella uppdateringstjänsten förblir avstängd.
 
 ```bash
 (
@@ -28,21 +49,19 @@ cd basswiesn-release
 )
 ```
 
-## Ställ in den första radion
+Det går att ändra konfigurationen på SoundTouch 20/30 (SCM, SM2) och Portable (SCM) med fast programvara `27.0.6.46330.5043500`.
 
-1. Öppna till exempel `http://192.168.1.50:1328` när servern har startat. Byt ut IP-adressen mot serverns adress, inte radions.
-2. Starta sökningen i installationsguiden. Kontrollera rummet och den exakta profilen. Kritiska ändringar kräver en exakt matchning: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Okända kombinationer kan bara läsas av.
-3. Skärmlayout och startlogotyp är valfria men förvalda för kompatibla modeller. Avmarkera båda för att behålla nuvarande firmware. Tidigare ändringar återställs inte.
-4. Granska förhandsvisningen, bekräfta och invänta resultatet för varje radio. Ett skickat kommando visar inte att ändringen genomförts.
+</details>
 
-## Spela musik
+## Lyssna på din första kanal
 
-**Easy:** välj rum i fjärrkontrollen, kontrollera volymen och starta en station. Tilldela stationer till de sex förvalsknapparna eller gruppera rum med Multiroom. Kontrollera sedan volymerna igen.
+1. Öppna `http://192.168.1.50:1328` i webbläsaren. Byt ut IP-adressen i exemplet mot adressen till din Pi eller dator, inte radions adress. Behåll port 1328.
+2. Starta sökningen i installationsguiden. Kontrollera rum och modell.
+3. På kompatibla radioapparater är ändringarna av skärmen och startlogotypen förvalda. Välj **Utan ändringar** för att behålla nuvarande programvara på alla valda radioapparater. Tidigare ändringar finns då kvar.
+4. Läs igenom sammanfattningen, bekräfta och vänta på resultatet för varje radio. Öppna fjärrkontrollen i **Easy**, kontrollera volymen och välj en kanal.
 
-**Standard → Media/NAS:** aktivera [DLNA](../DLNA_GUIDE.md)-biblioteket, anslut medieservern och lägg till ett spår bland stationerna. Där kan du spela det även i Easy så länge biblioteket är aktivt. Filen ligger kvar på NAS-enheten.
+**Inget ljud?** Kontrollera rum, volym och ljudkälla. Se efter om ljudet är avstängt och prova en annan kanal. Saknas en radio? Kontrollera att den är på samma nätverk som din Pi eller dator och sök igen. Tryck på **?** för att få hjälp med sidan du är på.
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) körs i tidsbegränsade testsessioner, utan permanent mottagare. Installation av uppdateringar via webbläsaren är också experimentell.
+**LAB:** [AirPlay 2](../airplay-timed-runtime.md) går bara att prova under en begränsad tid, utan permanent mottagare. Att installera uppdateringar via webbläsaren är också en testfunktion.
 
-Saknas en radio? Kontrollera nätverket och sök igen. Om ljud saknas, kontrollera volym och källa. Välj **?** för hjälp med den aktuella sidan.
-
-[Ändringar](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+[Ändringar](../../CHANGELOG.md) · [Installationsguide](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)

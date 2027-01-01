@@ -2,15 +2,34 @@
 
 [🌐 Svih 28 jezika](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Upravljajte uređajima Bose SoundTouch s telefona ili računala. BASSWIESN radi u kućnoj mreži. Poslužitelj mora ostati uključen, ali preglednik možete zatvoriti. Projekt je neovisan o tvrtki Bose.
+**Sutra ujutro pritisnite tipku 1 na radiju i poslušajte omiljenu postaju.** Uz BASSWIESN već je danas možete spremiti na jednu od šest tipki uređaja Bose SoundTouch. Dovoljan vam je preglednik na mobitelu, bez dodatne aplikacije.
 
-## Nova instalacija
+BASSWIESN je projekt neovisan o tvrtki Bose. Radi u vašem domu na uređaju Raspberry Pi ili računalu s Linuxom. Dok slušate glazbu, računalo ostavite uključeno. Preglednik možete zatvoriti.
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Primjer prikaza triju prostorija"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Daljinski upravljač na telefonu sa šest spremljenih postaja"></a>
+</p>
 
-Povežite poslužitelj i radijske prijamnike s istom privatnom mrežom. Ne otvarajte priključke prema internetu. Za preuzimanje paketa i izradu Docker slike potreban je internet. Zalijepite cijeli blok u Bash. Datoteka se provjerava prije raspakiravanja, a eksperimentalna usluga ažuriranja ostaje isključena.
+## Što možete raditi
+
+- **Easy:** odaberite prostoriju, promijenite postaju i podesite glasnoću s mobitela.
+- **Multiroom:** slušajte istu emisiju u kuhinji i dnevnoj sobi. Nakon povezivanja provjerite glasnoću u svakoj prostoriji.
+- **Zaslon:** na podržanim modelima odaberite što želite vidjeti, primjerice naslov pjesme, izvođača ili sat.
+- **Vaša glazba:** imate li pjesme na mrežnom disku (NAS), u izborniku **Standard → Mediji/NAS** uključite biblioteku [DLNA](../DLNA_GUIDE.md). Povežite medijski poslužitelj i dodajte pojedinu pjesmu među postaje. Dok je biblioteka uključena, pjesmu možete pokrenuti i u načinu Easy. Datoteka ostaje na disku.
+
+## Prva instalacija
+
+Povežite mobitel, radio i računalo s istom kućnom mrežom. Za instalaciju i internetske postaje treba vam pristup internetu.
 
 **[Već je instalirano?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Ne pokrećite drugi primjerak. Zaustavite uslugu, sigurnosno kopirajte `.env` + `data/` i slijedite upute za ažuriranje.
+
+<details>
+<summary>Instalacija na Raspberry Pi ili računalo: preduvjeti i naredbe</summary>
+
+Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · najmanje 2 GiB slobodnog prostora · Bash, curl, tar, sha256sum
+
+Povežite poslužitelj i radijske prijamnike s istom privatnom mrežom. Ne otvarajte priključke prema internetu. Za preuzimanje paketa i izradu Docker slike potreban je internet. Zalijepite cijeli blok u Bash. Datoteka se provjerava prije raspakiravanja, a eksperimentalna usluga ažuriranja ostaje isključena.
 
 ```bash
 (
@@ -28,21 +47,25 @@ cd basswiesn-release
 )
 ```
 
-## Postavljanje prvog radija
+</details>
 
-1. Nakon pokretanja otvorite, primjerice, `http://192.168.1.50:1328`. Zamijenite IP adresu iz primjera adresom poslužitelja, a ne radija.
-2. U početnom postavljanju pokrenite pretraživanje. Provjerite prostoriju i točan profil. Za važne promjene potrebno je potpuno podudaranje: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Nepoznate su kombinacije dostupne samo za čitanje.
-3. Promjene zaslona i logotipa pri pokretanju neobvezne su, ali su unaprijed označene na kompatibilnim modelima. Uklonite obje kvačice kako biste zadržali trenutačni firmver. Prethodne promjene ostaju.
-4. Pregledajte promjene, potvrdite ih i pričekajte rezultat za svaki radio. Slanje naredbe nije potvrda da je izvršena.
+<details>
+<summary>Mogu li postaviti svoj radio?</summary>
 
-## Slušanje glazbe
+Za promjene osnovnih postavki potrebna je točna kombinacija modela i verzije softvera: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Za nepoznate kombinacije dostupan je samo pregled podataka.
 
-**Easy:** na daljinskom upravljaču odaberite prostoriju, provjerite glasnoću i pokrenite postaju. Dodijelite postaje šesterim tipkama ili grupirajte prostorije funkcijom Multiroom. Ponovno provjerite glasnoću.
+</details>
 
-**Standard → Mediji/NAS:** uključite biblioteku [DLNA](../DLNA_GUIDE.md), povežite medijski poslužitelj i dodajte skladbu među postaje. Dok je biblioteka uključena, odande je možete slušati i u načinu Easy. Datoteka ostaje na NAS uređaju.
+## Kako poslušati prvu postaju
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) radi u vremenski ograničenim probnim sesijama bez stalnog prijamnika. Instalacija ažuriranja putem preglednika također je eksperimentalna.
+1. U preglednik upišite adresu računala na kojem radi BASSWIESN, primjerice `http://192.168.1.50:1328`. IP adresu iz primjera zamijenite adresom računala, a ne radija.
+2. U početnim postavkama pokrenite pretraživanje i provjerite jeste li odabrali radio u pravoj prostoriji.
+3. Na podržanim modelima unaprijed su odabrane izmjene prikaza na zaslonu i logotipa pri uključivanju. Odaberite **Bez izmjena** ako želite zadržati postojeći softver svih odabranih radija, uključujući ranije izmjene.
+4. Pregledajte promjene i potvrdite ih. Pričekajte da se radio ponovno pokrene pa provjerite rezultat za svaki uređaj.
+5. U načinu **Easy** provjerite glasnoću i pokrenite postaju. Sviđa vam se? Spremite je na slobodnu tipku.
 
-Nedostaje radio? Provjerite mrežu i ponovite pretraživanje. Ako nema zvuka, provjerite glasnoću i izvor. Gumb **?** prikazuje pomoć za trenutačnu stranicu.
+**Nema zvuka?** Provjerite odabranu prostoriju i je li zvuk isključen. Isprobajte drugu postaju. Ako radija nema na popisu, provjerite mrežu i ponovite pretraživanje. Za pomoć na trenutačnoj stranici dodirnite **?**.
 
-[Promjene](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+**LAB:** [AirPlay 2](../airplay-timed-runtime.md) dostupan je samo za vremenski ograničene probe, bez stalnog prijamnika. Instaliranje ažuriranja iz preglednika također je eksperimentalno.
+
+[Promjene](../../CHANGELOG.md) · [Upute za postavljanje](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)

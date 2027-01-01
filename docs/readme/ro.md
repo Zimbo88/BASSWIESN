@@ -2,15 +2,34 @@
 
 [🌐 Toate cele 28 de limbi](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Controlează radiourile Bose SoundTouch de pe telefon sau calculator. BASSWIESN rulează în rețeaua de acasă. Lasă serverul pornit; poți închide browserul. Proiectul este independent de Bose.
+**Mâine dimineață, apasă tasta 1 de pe radio și ascultă postul preferat.** Astăzi îl poți salva pe unul dintre cele șase butoane ale aparatului Bose SoundTouch, direct din browserul telefonului. Nu trebuie să instalezi o aplicație pe telefon.
 
-## Instalare nouă
+BASSWIESN este un proiect independent de Bose. Funcționează acasă, pe un Raspberry Pi sau pe un calculator cu Linux. Lasă-l pornit cât asculți muzică. Poți închide browserul.
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Exemplu cu trei camere"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Telecomanda pe telefon cu șase posturi salvate"></a>
+</p>
 
-Conectează serverul și radiourile la aceeași rețea privată. Nu expune porturile pe internet. Ai nevoie de internet pentru descărcarea pachetului și crearea imaginii Docker. Lipește tot blocul în Bash. Fișierul este verificat înainte de extragere, iar serviciul experimental de actualizare rămâne dezactivat.
+## Ce poți face
+
+- **Easy:** alege camera, schimbă postul și reglează volumul de pe canapea.
+- **Multiroom:** ascultă același program în bucătărie și în sufragerie. Verifică volumul în fiecare cameră după ce le grupezi.
+- **Afișaj:** pe aparatele compatibile poți alege ce vezi pe ecran, de exemplu postul, titlul piesei sau ceasul.
+- **Muzica ta:** dacă ai melodii pe o unitate de stocare din rețea (NAS), activează biblioteca [DLNA](../DLNA_GUIDE.md) în **Standard → Media/NAS**. Conectează serverul media și adaugă câte o piesă la posturi. O poți porni și din Easy cât timp biblioteca e activă. Fișierul rămâne pe NAS.
+
+## Prima instalare
+
+Conectează telefonul, calculatorul și radioul la aceeași rețea de acasă. Ai nevoie de internet pentru instalare și pentru posturile online.
 
 **[Ai instalat deja BASSWIESN?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Nu porni o a doua instanță. Oprește serviciul, fă o copie de siguranță pentru `.env` + `data/` și urmează ghidul de actualizare.
+
+<details>
+<summary>Instalare pe Raspberry Pi sau PC: cerințe și comenzi</summary>
+
+Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · minimum 2 GiB liberi pe disc · Bash, curl, tar, sha256sum
+
+Conectează serverul și radiourile la aceeași rețea privată. Nu expune porturile pe internet. Ai nevoie de internet pentru descărcarea pachetului și crearea imaginii Docker. Lipește tot blocul în Bash. Fișierul este verificat înainte de extragere, iar serviciul experimental de actualizare rămâne dezactivat.
 
 ```bash
 (
@@ -28,21 +47,25 @@ cd basswiesn-release
 )
 ```
 
-## Configurarea primului radio
+</details>
 
-1. După pornire, deschide de exemplu `http://192.168.1.50:1328`. Înlocuiește adresa IP din exemplu cu adresa serverului, nu cu cea a radioului.
-2. Pornește căutarea în pagina de configurare. Verifică încăperea și profilul exact. Modificările critice necesită o potrivire exactă: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Pentru combinații necunoscute este permisă doar citirea.
-3. Modificările afișajului și siglei de pornire sunt opționale, dar sunt bifate implicit pe modelele compatibile. Debifează ambele opțiuni pentru a păstra firmware-ul curent. Modificările anterioare nu sunt anulate.
-4. Verifică previzualizarea, confirmă și așteaptă rezultatul fiecărui radio. Trimiterea comenzii nu confirmă aplicarea ei.
+<details>
+<summary>Pot să configurez radioul meu?</summary>
 
-## Redarea muzicii
+Pentru a modifica setările de bază, modelul și versiunea software trebuie să corespundă exact: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Pentru alte combinații poți consulta informațiile, dar nu poți modifica setările.
 
-**Easy:** alege camera în telecomandă, verifică volumul și pornește un post. Asociază posturi celor șase butoane de presetare sau grupează camerele cu Multiroom. Verifică din nou volumul.
+</details>
 
-**Standard → Media/NAS:** activează biblioteca [DLNA](../DLNA_GUIDE.md), conectează serverul media și adaugă o piesă la posturi. Cât timp biblioteca este activă, poți reda piesa de acolo inclusiv în Easy. Fișierul rămâne pe NAS.
+## Primul post, pas cu pas
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) funcționează în sesiuni de testare cu durată limitată, fără receptor permanent. Instalarea actualizărilor din browser este de asemenea experimentală.
+1. Deschide în browser adresa calculatorului pe care ai instalat BASSWIESN, de exemplu `http://192.168.1.50:1328`. Înlocuiește doar adresa IP cu cea a calculatorului, nu a radioului.
+2. Pornește căutarea din pagina de configurare. Verifică dacă ai ales radioul din camera potrivită.
+3. Pe modelele compatibile, modificările afișajului și ale siglei de pornire sunt bifate din start. Alege **Fără modificări** pentru a păstra software-ul actual pe toate radiourile selectate, inclusiv modificările anterioare.
+4. Verifică ce se va schimba și confirmă. Așteaptă repornirea și rezultatul verificării pentru fiecare aparat.
+5. În **Easy**, verifică volumul și pornește un post. Îți place? Salvează-l pe o tastă liberă.
 
-Lipsește un radio? Verifică rețeaua și repetă căutarea. Dacă nu se aude nimic, verifică volumul și sursa. Butonul **?** deschide ajutorul pentru pagina curentă.
+**Nu auzi nimic?** Verifică dacă ai selectat camera potrivită, dacă sunetul e oprit și dacă merge alt post. Dacă radioul nu apare, verifică rețeaua și repetă căutarea. Apasă **?** pentru ajutor.
 
-[Modificări](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+**LAB:** [AirPlay 2](../airplay-timed-runtime.md) este disponibil doar pentru teste cu durată limitată, nu ca receptor permanent. Instalarea actualizărilor din browser este tot în faza de testare.
+
+[Modificări](../../CHANGELOG.md) · [Ghid de instalare](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)

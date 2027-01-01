@@ -1,16 +1,45 @@
 # BASSWIESN 6.0.0 · 🇩🇪 Deutsch
 
-[🌐 Alle 28 Sprachen](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
+[🌐 Alle 28 Sprachen](../../README.md#languages) · [English](../../README.md) · [Download](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Steuere deine Bose SoundTouch-Radios vom Handy oder PC aus. BASSWIESN läuft im Heimnetz. Der Server muss eingeschaltet bleiben, den Browser kannst du schließen. Das Projekt ist unabhängig von Bose.
+**Morgens in der Küche einfach auf die 1 drücken und der Lieblingssender läuft.** Mit BASSWIESN belegst du die sechs Tasten deines Bose SoundTouch selbst. Das Handy brauchst du zum Einrichten, danach kann es in der Tasche bleiben.
 
-## Neuinstallation
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Raumübersicht mit drei Beispielradios"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Handy-Fernbedienung mit sechs gespeicherten Sendern"></a>
+</p>
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+## Was kann ich damit machen?
 
-Verbinde Server und Radios mit demselben privaten Netz. Gib keine Ports im Internet frei. Für Download und Aufbau des Docker-Images brauchst du Internet. Kopiere den ganzen Block in ein Bash-Terminal. Er prüft die Datei vor dem Entpacken und lässt den experimentellen Update-Dienst ausgeschaltet.
+- **Radio hören:** Suche einen Internetradiosender, probiere ihn aus und speichere ihn auf einer Taste. Du kannst jedem Radio eigene Favoriten geben oder die Belegung kopieren.
+- **Vom Sofa aus bedienen:** Öffne die Fernbedienung im Browser deines Handys, Tablets oder Computers. Wähle einen Raum, ändere die Lautstärke oder schalte das Radio in Standby. Du brauchst keine zusätzliche Handy-App.
+- **In mehreren Räumen hören:** Verbinde zum Beispiel Küche und Wohnzimmer unter **Multiroom**. Später kannst du die Gruppe wieder auflösen. Prüfe beim Gruppieren kurz die Lautstärke in beiden Räumen.
+- **Den Titel sehen:** Auf passenden Displays kannst du Sender, Uhrzeit und, wenn der Sender die Daten liefert, Titel und Interpret anzeigen lassen.
+- **Eigene Musik hören:** Unter **Standard → Medien/NAS** kannst du einzelne Titel von deinem [Musikserver zu Hause](../DLNA_GUIDE.md) zu den Sendern hinzufügen. Die Dateien bleiben auf deinem Netzwerkspeicher.
 
-**[Schon installiert?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Starte keine zweite Instanz. Sichere bei gestopptem Server `.env` + `data/` und folge der verlinkten Anleitung.
+## Was brauche ich dafür?
+
+Einen Raspberry Pi oder Linux-Rechner im selben Heimnetz wie deine Radios. **Der Rechner muss beim Hören eingeschaltet bleiben.** Das Browserfenster kannst du schließen. Für die Installation und Internetradio brauchst du Internet. Gib BASSWIESN nicht im Internet frei.
+
+Die Einrichtung unterstützt bestimmte Ausführungen von **SoundTouch 20, 30 und Portable**. BASSWIESN prüft das Modell und die Software im Radio. Bei anderen Geräten wie dem SoundTouch 10 kannst du Informationen ansehen, aber die Einrichtung nicht ändern.
+
+<details>
+<summary>Welche Geräteversionen passen genau?</summary>
+
+SoundTouch 20 und 30 (SCM oder SM2) sowie SoundTouch Portable (SCM) mit der Firmware `27.0.6.46330.5043500`. Auch die genaue Hardwareausführung muss passen.
+
+</details>
+
+## Los geht’s
+
+**[Schon installiert?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Starte keine zweite Kopie. Stoppe vor einem Update die bisherige Installation und sichere `.env` und `data/`, damit deine Sender und Einstellungen erhalten bleiben.
+
+<details>
+<summary><strong>Zum ersten Mal installieren: Befehle für den Raspberry Pi oder Linux-Rechner anzeigen</strong></summary>
+
+Du brauchst 64-Bit-Linux (ARM64 oder x86-64), Docker Engine mit Docker Compose v2, mindestens 2 GiB freien Speicher sowie Bash, curl, tar und sha256sum.
+
+Öffne auf diesem Rechner ein Terminal und füge den ganzen Block ein. Die Befehle laden das Paket herunter, prüfen es vor dem Entpacken und starten BASSWIESN. Bei einer Fehlermeldung nicht fortfahren. Der experimentelle Update-Dienst bleibt aus.
 
 ```bash
 (
@@ -28,21 +57,17 @@ cd basswiesn-release
 )
 ```
 
-## Das erste Radio einrichten
+</details>
 
-1. Öffne nach dem Start z. B. `http://192.168.1.50:1328`. Ersetze die Beispiel-IP durch die Adresse des Servers, nicht des Radios.
-2. Starte die Suche in der Einrichtung selbst. Prüfe Raum und Geräteprofil. Für kritische Änderungen gelten genaue Vorgaben: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Unbekannte Kombinationen bleiben schreibgeschützt.
-3. Display und Startlogo sind auf passenden Modellen vorausgewählt, aber optional. Wähle **Keine Patches**, um die Firmware zu belassen. Bereits installierte Änderungen bleiben erhalten.
-4. Prüfe die Vorschau, bestätige den Auftrag und warte auf das Prüfergebnis für jedes Radio. Ein gesendeter Befehl allein bestätigt keine Änderung.
+1. Öffne im Browser die Adresse, die nach der Installation angezeigt wird, z. B. `http://192.168.1.50:1328`. Ersetze die Beispieladresse vor dem Doppelpunkt durch die IP deines **Rechners**, nicht die des Radios.
+2. Starte unter **Einrichtung** die Suche und wähle dein Radio aus. Prüfe Raum und Modell.
+3. Bei passenden Radios sind die neue Displayansicht und das Startlogo vorausgewählt. Wenn die Software auf allen ausgewählten Radios unverändert bleiben soll, wähle unter **Einrichtungsart** die Option **Ohne Patches**. Schon installierte Änderungen bleiben erhalten.
+4. Lies die Vorschau, bestätige die Einrichtung und warte auf das Ergebnis für jedes Radio. Öffne dann in **Easy** die Fernbedienung, prüfe die Lautstärke und wähle einen Sender.
 
-## Musik hören
+**Kein Ton?** Prüfe zuerst Raum, Lautstärke und Stummschaltung. Probiere einen zweiten Sender. Fehlt ein Radio, prüfe das gemeinsame Heimnetz und suche erneut. Über **?** bekommst du Hilfe zur aktuellen Seite.
 
-**Easy:** Wähle in der Fernbedienung einen Raum, prüfe die Lautstärke und starte einen Sender. Du kannst die sechs Presettasten belegen und Räume unter Multiroom gruppieren. Prüfe danach die Pegel erneut.
+**LAB** ist zum Ausprobieren da. [AirPlay 2](../airplay-timed-runtime.md) funktioniert hier nur in zeitlich begrenzten Tests. Auch die Installation von Updates im Browser ist experimentell.
 
-**Standard → Medien/NAS:** Aktiviere die [DLNA](../DLNA_GUIDE.md)-Bibliothek, verbinde deinen Medienserver und füge einen Titel zu den Sendern hinzu. Dort kannst du ihn auch in Easy abspielen, solange die Bibliothek aktiv ist. Die Datei bleibt auf dem NAS.
+BASSWIESN ist ein unabhängiges Projekt und kein Angebot von Bose.
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) läuft nur in einem zeitlich begrenzten Test. Es entsteht kein dauerhafter Empfänger. Auch die Installation von Updates über die Oberfläche ist experimentell.
-
-Fehlt ein Radio? Prüfe, ob es im selben Netz ist, und suche erneut. Bei einem stummen Sender prüfe zuerst Lautstärke und Quelle. Die Hilfe hinter **?** erklärt die jeweilige Ansicht.
-
-[Änderungen](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+[Was ist neu?](../../CHANGELOG.md) · [Einrichtung im Detail](../../SETUP_READ_HERE.md) · [MIT-Lizenz](../../LICENSE)

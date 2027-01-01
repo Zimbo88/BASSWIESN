@@ -74,6 +74,7 @@ PUBLIC_DOCS+=(docs/releases/5.0.0/RELEASE_NOTES_5.0.0.md)
 PUBLIC_DOCS+=(docs/releases/5.5.5/RELEASE_NOTES_5.5.5.md)
 PUBLIC_DOCS+=(docs/releases/6.0.0/RELEASE_NOTES_6.0.0.md docs/DLNA_GUIDE.md)
 PUBLIC_DOCS+=(docs/readme/*.md)
+PUBLIC_DOCS+=(docs/REFERENCE.md docs/screenshots/rooms.png docs/screenshots/remote.png)
 PUBLIC_DOCS+=(docs/AIRPLAY_LATENCY_BUDGET.md docs/airplay-timed-provider.md docs/airplay-timed-runtime.md docs/airplay-multi-instance-topology.md docs/AIRPLAY_ACTIVATION_OWNERSHIP.md)
 PUBLIC_DOCS+=(modules/airplay-bridge/README.md)
 # The LAB documentation links to these source diffs, not a runnable receiver.

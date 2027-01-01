@@ -2,15 +2,36 @@
 
 [🌐 Los 28 idiomas](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Controla tus radios Bose SoundTouch desde el móvil o el ordenador. BASSWIESN funciona en la red de casa. Deja el servidor encendido; puedes cerrar el navegador. Es un proyecto independiente de Bose.
+Guarda tu emisora favorita en el botón **1** de la radio de la cocina. Mañana, a la hora del desayuno, bastará con pulsarlo. Ni siquiera tendrás que sacar el móvil.
 
-## Primera instalación
+BASSWIESN te permite manejar tus radios Bose SoundTouch desde el navegador del móvil, la tableta o el ordenador. No necesitas instalar una aplicación en el móvil. Es un proyecto independiente de Bose.
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Ejemplo con tres habitaciones"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Mando en el móvil con seis emisoras guardadas"></a>
+</p>
 
-Conecta el servidor y las radios a la misma red privada. No abras puertos a Internet. Para descargar el paquete y crear la imagen necesitas Internet. Pega el bloque entero en Bash. Se verifica el archivo antes de extraerlo y el servicio experimental de actualizaciones queda desactivado.
+## ¿Qué puedes hacer?
 
-**[¿Ya lo tienes instalado?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** No inicies una segunda instancia. Detén el servicio, guarda una copia de `.env` + `data/` y sigue la guía de actualización.
+- **Easy:** elige la habitación, ajusta el volumen y escucha una emisora. Decide qué sonará al pulsar cada uno de los seis botones de la radio.
+- **Multiroom:** agrupa la cocina y el salón para escuchar lo mismo en ambos. Comprueba después el volumen de cada radio.
+- **Pantalla:** en los modelos compatibles puedes elegir qué mostrar, por ejemplo, la hora o el título y el artista si la emisora envía esos datos.
+- **Tu música:** en **Standard → Medios/NAS**, activa la biblioteca [DLNA](../DLNA_GUIDE.md), conecta tu servidor multimedia y añade una canción a Emisoras. Podrás reproducirla desde allí en Easy mientras la biblioteca esté activa. El archivo se queda en tu disco de red.
+
+## ¿Qué necesitas en casa?
+
+Un Raspberry Pi o un ordenador con Linux en la misma red privada que las radios. Déjalo encendido mientras escuchas música. Puedes cerrar el navegador. Necesitas Internet para la instalación y las emisoras en línea. No abras puertos a Internet.
+
+La configuración admite determinadas versiones de SoundTouch 20, 30 y Portable. Si BASSWIESN no reconoce la versión exacta, solo podrás consultar los datos de la radio, no modificarla.
+
+**[¿Ya lo tienes instalado?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** No pongas en marcha una segunda copia. Detén BASSWIESN, haz una copia de seguridad de `.env` + `data/` y sigue la guía de actualización.
+
+<details>
+<summary>Primera instalación en el Raspberry Pi o el ordenador</summary>
+
+Deja al menos 2 GiB de espacio libre. Requisitos: Linux (ARM64 / x86-64) · Docker Engine + Docker Compose v2 · Bash, curl, tar, sha256sum.
+
+Copia el bloque entero en un terminal Bash de ese equipo. Los comandos comprueban el archivo antes de descomprimirlo. El servicio experimental de actualizaciones queda desactivado.
 
 ```bash
 (
@@ -28,21 +49,19 @@ cd basswiesn-release
 )
 ```
 
-## Configura la primera radio
+Versiones compatibles con los cambios de configuración: SoundTouch 20/30 (SCM, SM2) o Portable (SCM) con firmware `27.0.6.46330.5043500`.
 
-1. Al terminar, abre por ejemplo `http://192.168.1.50:1328`. Sustituye la IP de ejemplo por la del servidor, no la de la radio.
-2. En la configuración inicial, inicia la búsqueda. Comprueba la habitación y el perfil exacto. Los cambios críticos requieren coincidencia: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Las combinaciones desconocidas son de solo lectura.
-3. La pantalla y el logotipo de arranque son opcionales, pero vienen seleccionados en los modelos compatibles. Desmarca ambos para conservar el firmware actual. Esto no revierte cambios anteriores.
-4. Revisa la vista previa, confirma y espera el resultado de cada radio. Enviar una orden no demuestra que se haya aplicado.
+</details>
 
-## Escucha música
+## Escucha tu primera emisora
 
-**Easy:** elige una habitación en el mando, comprueba el volumen y reproduce una emisora. Asigna emisoras a los seis botones de presintonía o agrupa habitaciones con Multiroom. Vuelve a comprobar los volúmenes.
+1. Abre `http://192.168.1.50:1328` en el navegador. Sustituye la IP de ejemplo por la del Pi o el ordenador, no la de la radio. Conserva el puerto 1328.
+2. En la configuración inicial, inicia la búsqueda y comprueba la habitación y el modelo.
+3. En los modelos compatibles, los cambios de pantalla y del logotipo de arranque vienen marcados. Para conservar el firmware actual de todas las radios seleccionadas, elige **Sin parches**. Se mantienen los cambios anteriores.
+4. Revisa el resumen, confirma y espera el resultado de cada radio. En **Easy**, abre el mando, comprueba el volumen y elige una emisora.
 
-**Standard → Medios/NAS:** activa la biblioteca [DLNA](../DLNA_GUIDE.md), conecta el servidor multimedia y añade una canción a Emisoras. Mientras la biblioteca esté activa podrás reproducirla desde allí, incluso en Easy. El archivo sigue en el NAS.
+**¿No se oye nada?** Comprueba la habitación, el volumen, el modo silencio y la fuente. Prueba otra emisora. Si no aparece la radio, comprueba que esté en la misma red que el Pi o el ordenador y repite la búsqueda. Pulsa **?** para ver la ayuda de esa pantalla.
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) funciona en sesiones de prueba de duración limitada, sin receptor permanente. La instalación de actualizaciones desde el navegador también es experimental.
+**LAB:** [AirPlay 2](../airplay-timed-runtime.md) solo se puede probar en sesiones de duración limitada. No crea un receptor permanente. La instalación de actualizaciones desde el navegador también es experimental.
 
-¿Falta una radio? Comprueba la red y repite la búsqueda. Si no se oye nada, revisa el volumen y la fuente. Pulsa **?** para consultar la ayuda de la pantalla actual.
-
-[Novedades](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+[Novedades](../../CHANGELOG.md) · [Guía de configuración](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)

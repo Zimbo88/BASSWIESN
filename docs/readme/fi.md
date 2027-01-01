@@ -2,15 +2,36 @@
 
 [🌐 Kaikki 28 kieltä](../../README.md#languages) · [English](../../README.md) · [GitHub](https://github.com/Zimbo88/BASSWIESN/releases/tag/v6.0.0)
 
-Ohjaa Bose SoundTouch -radioita puhelimella tai tietokoneella. BASSWIESN toimii kotiverkossa. Pidä palvelin päällä, mutta voit sulkea selaimen. Projekti on Bosesta riippumaton.
+Tallenna suosikkikanavasi keittiön radion painikkeeseen **1**. Huomenaamulla riittää, että painat ykköstä. Puhelimen voit jättää makuuhuoneeseen.
 
-## Uusi asennus
+BASSWIESN tekee puhelimesta, tabletista tai tietokoneesta Bose SoundTouch -radioidesi kaukosäätimen. Käytät sitä selaimessa, joten puhelimeen ei tarvitse asentaa sovellusta. BASSWIESN on Bosesta riippumaton projekti.
 
-Linux (ARM64 / x86-64) · Raspberry Pi / PC · Docker Engine + Docker Compose v2 · ≥ 2 GiB · Bash, curl, tar, sha256sum
+<p align="center">
+  <a href="../screenshots/rooms.png"><img src="../screenshots/rooms.png" width="74%" alt="Esimerkki kolmen huoneen näkymästä"></a>
+  <a href="../screenshots/remote.png"><img src="../screenshots/remote.png" width="20%" alt="Puhelimen kaukosäädin ja kuusi tallennettua kanavaa"></a>
+</p>
 
-Yhdistä palvelin ja radiot samaan yksityisverkkoon. Älä avaa portteja internetiin. Tarvitset internetyhteyden paketin lataamiseen ja Docker-levykuvan luomiseen. Liitä koko lohko Bash-komentotulkkiin. Tiedosto tarkistetaan ennen purkamista. Kokeellinen päivityspalvelu jää pois käytöstä.
+## Mitä voit tehdä?
 
-**[Onko ohjelma jo asennettu?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Älä käynnistä toista kopiota. Pysäytä palvelu, varmuuskopioi `.env` + `data/` ja noudata päivitysohjetta.
+- **Easy:** Valitse huone, säädä äänenvoimakkuutta ja kuuntele radiota. Päätät itse, minkä kanavan tallennat kuhunkin radion kuudesta pikavalintapainikkeesta.
+- **Multiroom:** Yhdistä keittiön ja olohuoneen radiot ryhmäksi, niin kuulet saman ohjelman molemmissa huoneissa. Tarkista sen jälkeen kummankin radion äänenvoimakkuus.
+- **Näyttö:** Jos malli tukee toimintoa, voit valita näytölle vaikkapa kellonajan tai kappaleen nimen ja esittäjän, jos kanava lähettää nämä tiedot.
+- **Oma musiikki:** Ota [DLNA](../DLNA_GUIDE.md)-kirjasto käyttöön kohdassa **Standard → Media/NAS**, yhdistä kotisi mediapalvelin ja lisää kappale asemaluetteloon. Voit kuunnella kappaletta sieltä myös Easy-tilassa, kun kirjasto on käytössä. Tiedosto säilyy verkkolevyllä.
+
+## Mitä tarvitset kotona?
+
+Tarvitset Raspberry Pi -laitteen tai Linux-tietokoneen samaan kotiverkkoon radioiden kanssa. Pidä laite käynnissä kuuntelun ajan. Selaimen voit sulkea. Tarvitset internetyhteyden asennukseen ja nettiradion kuunteluun. Älä avaa portteja internetiin.
+
+Voit määrittää tiettyjen SoundTouch 20-, 30- ja Portable-mallien asetuksia. Jos BASSWIESN ei tunnista tarkkaa versiota, voit vain katsella radion tietoja.
+
+**[Onko ohjelma jo asennettu?](../../SETUP_READ_HERE.md#updating-an-existing-installation)** Älä käynnistä toista kopiota. Pysäytä BASSWIESN, varmuuskopioi `.env` + `data/` ja noudata päivitysohjetta.
+
+<details>
+<summary>Ensiasennus Raspberry Pi -laitteeseen tai tietokoneeseen</summary>
+
+Varaa vähintään 2 GiB vapaata levytilaa. Järjestelmävaatimukset: Linux (ARM64 / x86-64) · Docker Engine + Docker Compose v2 · Bash, curl, tar, sha256sum.
+
+Liitä koko komentosarja laitteen Bash-päätteeseen. Komennot tarkistavat ladatun tiedoston ennen purkamista. Kokeellinen päivityspalvelu jää pois käytöstä.
 
 ```bash
 (
@@ -28,21 +49,19 @@ cd basswiesn-release
 )
 ```
 
-## Ensimmäisen radion käyttöönotto
+Asetuksia voi muuttaa seuraavissa malleissa, kun laiteohjelmiston versio on `27.0.6.46330.5043500`: SoundTouch 20/30 (SCM, SM2) ja Portable (SCM).
 
-1. Avaa käynnistyksen jälkeen esimerkiksi `http://192.168.1.50:1328`. Korvaa esimerkin IP-osoite palvelimen osoitteella, älä radion osoitteella.
-2. Käynnistä haku käyttöönotossa. Tarkista huone ja laitteen tarkka profiili. Kriittiset muutokset edellyttävät täsmällistä vastaavuutta: SoundTouch 20/30 (SCM, SM2) · SoundTouch Portable (SCM) · `27.0.6.46330.5043500`. Tuntemattomien yhdistelmien tietoja voi vain lukea.
-3. Näytön asettelu ja käynnistyslogo ovat valinnaisia, mutta ne on esivalittu yhteensopivissa malleissa. Poista molemmat valinnat, jos haluat säilyttää nykyisen laiteohjelmiston. Aiemmat muutokset säilyvät.
-4. Tarkista esikatselu, vahvista ja odota kunkin radion tulosta. Komennon lähetys ei vielä vahvista muutosta.
+</details>
 
-## Musiikin toisto
+## Kuuntele ensimmäistä kanavaa
 
-**Easy:** valitse kaukosäätimestä huone, tarkista äänenvoimakkuus ja käynnistä asema. Tallenna asemia kuuteen pikavalintapainikkeeseen tai yhdistä huoneita Multiroom-toiminnolla. Tarkista äänenvoimakkuudet uudelleen.
+1. Avaa selaimessa `http://192.168.1.50:1328`. Korvaa esimerkin IP-osoite Raspberry Pi -laitteesi tai tietokoneesi osoitteella, älä radion osoitteella. Jätä porttinumeroksi 1328.
+2. Käynnistä haku käyttöönoton yhteydessä. Tarkista huone ja malli.
+3. Yhteensopivissa radioissa näytön ja käynnistyslogon muutokset on valittu valmiiksi. Jos haluat säilyttää kaikkien valittujen radioiden nykyisen laiteohjelmiston, valitse **Ei muutoksia**. Aiemmat muutokset säilyvät.
+4. Lue yhteenveto, vahvista ja odota kunkin radion tulosta. Avaa kaukosäädin **Easy**-tilassa, tarkista äänenvoimakkuus ja valitse kanava.
 
-**Standard → Media/NAS:** ota [DLNA](../DLNA_GUIDE.md)-kirjasto käyttöön, yhdistä mediapalvelin ja lisää kappale asemaluetteloon. Voit toistaa sen sieltä myös Easy-tilassa, kun kirjasto on käytössä. Tiedosto säilyy NAS-laitteessa.
+**Eikö ääntä kuulu?** Tarkista huone, äänenvoimakkuus ja äänilähde. Varmista, ettei mykistys ole päällä, ja kokeile toista kanavaa. Jos radio puuttuu, varmista, että se on samassa verkossa kuin Raspberry Pi tai tietokone, ja käynnistä haku uudelleen. Saat sivukohtaista apua painamalla **?**.
 
-**LAB:** [AirPlay 2](../airplay-timed-runtime.md) toimii määräaikaisissa testi-istunnoissa, ei pysyvänä vastaanottimena. Myös päivitysten asennus selaimesta on kokeellista.
+**LAB:** [AirPlay 2](../airplay-timed-runtime.md) on käytössä vain rajatun kokeilun ajan. Radiosta ei tule pysyvää vastaanotinta. Myös päivitysten asennus selaimesta on kokeellinen toiminto.
 
-Puuttuuko radio? Tarkista verkko ja hae uudelleen. Jos ääntä ei kuulu, tarkista äänenvoimakkuus ja lähde. Painike **?** avaa kyseisen sivun ohjeen.
-
-[Muutokset](../../CHANGELOG.md) · [Setup](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
+[Muutokset](../../CHANGELOG.md) · [Käyttöönotto](../../SETUP_READ_HERE.md) · [MIT](../../LICENSE)
